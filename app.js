@@ -1,12 +1,12 @@
 /* Tampilan dan alur. Semua data tersimpan di perangkat (localStorage), tanpa server. */
 "use strict";
 (() => {
-  const VERSI = 2;   // harus sama dengan angka VERSI di sw.js
+  const VERSI = 3;   // harus sama dengan angka VERSI di sw.js
   const T = Soal.TINGKAT, PER_LEVEL = 10, KUNCI = "kotak-hitung-v1", app = document.getElementById("app");
   const WARNA = ["#23408E", "#B3372F", "#177A4E", "#7A3E9D", "#B0560A", "#0B7285", "#A62A6B", "#4B5D16"];
   const LENCANA = ["🚀", "🏔️", "🧱", "⚙️", "🔑", "🍰", "💧", "📐"], AVA = ["🦊", "🐯", "🐼", "🦖", "🐙", "🦉"];
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-  const awal = () => ({ nama: "", ava: AVA[0], suara: true, bintang: {}, stat: {}, label: {}, hari: {}, salah: [], jalan: {}, akhir: "0-0", id: 1 });
+  const awal = () => ({ nama: "", ava: AVA[0], suara: true, bintang: {}, stat: {}, label: {}, hari: {}, salah: [], jalan: {}, ingat: {}, akhir: "0-0", id: 1 });
   let D; try { D = Object.assign(awal(), JSON.parse(localStorage.getItem(KUNCI) || "{}")); } catch (e) { D = awal(); }
   const simpan = () => { try { localStorage.setItem(KUNCI, JSON.stringify(D)); } catch (e) { /* penyimpanan penuh atau dimatikan */ } };
   const tgl = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -53,12 +53,12 @@
   let M = null, tunda = 0;
   function mulai(k, coba) {
     clearTimeout(tunda);
-    M = { k, coba, fase: "soal", ingat: [] };
-    if (coba) M.q = soalBaru(coba.g);
+    M = { k, coba, fase: "soal" };
+    if (coba) { M.q = soalBaru(coba.g); simpan(); }
     else { const j = D.jalan[k] = D.jalan[k] || { b: 0, s: 0, q: null }; D.akhir = k; if (!j.q) j.q = soalBaru(); M.q = j.q; simpan(); }
     siap(); gLatihan();
   }
-  function soalBaru(g) { const [t, l] = pecah(M.k); let q; for (let i = 0; i < 30; i++) { q = Soal.buat(t, l, g); const id = q.teks + q.kunci + (q.gambar || ""); if (!M.ingat.includes(id)) { M.ingat.push(id); if (M.ingat.length > 12) M.ingat.shift(); break; } } return q; }
+  function soalBaru(g) { const [t, l] = pecah(M.k); return Soal.buatBaru(t, l, g, D.ingat[M.k] = D.ingat[M.k] || []); }
   function siap() { M.fase = "soal"; M.tip = false; M.f = 0; M.v = ["", ""]; M.pil = null; M.urut = []; M.mulai = Date.now(); }
   const jawaban = () => { const q = M.q, [a, b] = M.v; if (q.tipe === "pilih") return M.pil; if (q.tipe === "urut") return M.urut.length === q.opsi.length ? M.urut.map((i) => q.opsi[i].v).join(";") : null; if (q.tipe === "sisa") return a && b ? `${a}|${b}` : null; if (q.tipe === "pecahan") return a && b ? `${a}/${b}` : null; return a && !a.endsWith(",") ? a : null; };
   const ribu = (s) => { const [u, k] = s.split(","); return u.replace(/\B(?=(\d{3})+(?!\d))/g, ".") + (k == null ? "" : "," + k); };
@@ -215,7 +215,7 @@
     hapus: () => { M.v[M.f] = M.v[M.f].slice(0, -1); segar(); }, kosong: () => { M.v[M.f] = ""; segar(); },
     pilih: (v) => { M.pil = v; segar(); }, ambil: (v) => { M.urut.push(+v); segar(); }, ulang: () => { M.urut = []; segar(); },
     tip: () => { M.tip = true; gLatihan(); }, jawab,
-    lagi: () => { M.q = soalBaru(M.q.g); if (!M.coba) { D.jalan[M.k].q = M.q; simpan(); } siap(); gLatihan(); scrollTo(0, 0); },
+    lagi: () => { M.q = soalBaru(M.q.g); if (!M.coba) D.jalan[M.k].q = M.q; simpan(); siap(); gLatihan(); scrollTo(0, 0); },
     ulanglevel: () => mulai(M.k),
     reset: (_, b) => { if (!b.dataset.yakin) { b.dataset.yakin = 1; b.textContent = "Yakin? Ketuk lagi untuk menghapus"; return; } const { nama, ava, suara } = D; D = Object.assign(awal(), { nama, ava, suara }); simpan(); hKakak(); },
   };

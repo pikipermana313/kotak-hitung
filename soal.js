@@ -283,6 +283,17 @@ const Soal = (() => {
     { nama: "Keliling & luas", ikon: "cm²", level: [["Keliling", [bangun(0)]], ["Luas", [bangun(1)]], ["Mencari sisi", [cariSisi]], ["Soal cerita", [ceritaBangun]]] },
   ];
   function buat(t, l, g) { const G = TINGKAT[t].level[l][1]; if (g == null) g = ri(0, G.length - 1); const q = G[g](); q.g = g; return q; }
+  /* Pilih soal yang belum pernah keluar. ingatan = sidik soal lama (terbaru di belakang) dan ikut diperbarui.
+     Kalau semua kemungkinan sudah pernah keluar, dipakai yang paling lama tidak muncul. */
+  const sidik = (q) => { const s = q.teks + "|" + q.kunci + "|" + (q.gambar || ""); let h = 5381; for (let i = 0; i < s.length; i++) h = (h * 33 ^ s.charCodeAt(i)) >>> 0; return h.toString(36); };
+  function buatBaru(t, l, g, ingatan) {
+    let pilih, urutan = Infinity;
+    for (let i = 0; i < 80 && urutan >= 0; i++) { const q = buat(t, l, g), u = ingatan.lastIndexOf(sidik(q)); if (u < urutan) { pilih = q; urutan = u; } }
+    const s = sidik(pilih), ada = ingatan.indexOf(s);
+    if (ada >= 0) ingatan.splice(ada, 1);
+    ingatan.push(s); if (ingatan.length > 100) ingatan.shift();
+    return pilih;
+  }
   function diagnosa(q, j) {
     const x = q.salah.find((s) => sama(q.tipe, s.j, j));
     if (x) return x;
@@ -295,6 +306,6 @@ const Soal = (() => {
     if (q.dekat && [10, 100, 1000].includes(Math.abs(Number(j) - Number(q.kunci)))) return { t: "Salah menyimpan/meminjam", s: `Selisihnya pas ${f(Math.abs(Number(j) - Number(q.kunci)))}. Periksa lagi saat menyimpan atau meminjam.` };
     return { t: "Salah hitung", s: q.tip };
   }
-  return { TINGKAT, buat, sama, diagnosa, f, pc, aturAcak: (r) => { rng = r; } };
+  return { TINGKAT, buat, buatBaru, sama, diagnosa, f, pc, aturAcak: (r) => { rng = r; } };
 })();
 if (typeof module !== "undefined") module.exports = Soal;
