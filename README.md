@@ -5,4 +5,4 @@ Berjalan tanpa server dan bisa dipakai tanpa internet. Kemajuan hanya tersimpan 
 
 Pasang di Android: buka alamatnya di Chrome, ketuk ⋮, lalu "Tambahkan ke layar utama".
 
-Setelah mengubah berkas, naikkan `VERSI` di `sw.js`.
+Setelah mengubah berkas, naikkan `VERSI` di `sw.js` dan `app.js` (angkanya harus sama). HP mengambil versi baru saat aplikasi dibuka, atau saat layar ditarik ke bawah.

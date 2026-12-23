@@ -1,6 +1,7 @@
 /* Tampilan dan alur. Semua data tersimpan di perangkat (localStorage), tanpa server. */
 "use strict";
 (() => {
+  const VERSI = 2;   // harus sama dengan angka VERSI di sw.js
   const T = Soal.TINGKAT, PER_LEVEL = 10, KUNCI = "kotak-hitung-v1", app = document.getElementById("app");
   const WARNA = ["#23408E", "#B3372F", "#177A4E", "#7A3E9D", "#B0560A", "#0B7285", "#A62A6B", "#4B5D16"];
   const LENCANA = ["🚀", "🏔️", "🧱", "⚙️", "🔑", "🍰", "💧", "📐"], AVA = ["🦊", "🐯", "🐼", "🦖", "🐙", "🦉"];
@@ -148,12 +149,54 @@
       <section class="kartu"><h2>Menit latihan 7 hari terakhir</h2><div class="hari">${tuj.map((x) => `<div><b>${mnt(x.d)}</b><i style="height:${Math.round(x.d / mk * 74)}px"></i>${x.n}</div>`).join("")}</div></section>
       <section class="kartu"><h2>Kesalahan yang sering muncul</h2>${lb.length ? lb.map(([k, n]) => `<div class="brs"><span>${k}</span><b>${n} kali</b></div>`).join("") : '<p class="kecil">Belum ada kesalahan yang tercatat.</p>'}</section>
       <section class="kartu"><h2>Per materi</h2>${mat}</section>
-      <button class="biasa" data-go="#/salam">Ganti nama atau gambar</button><button class="biasa bahaya" data-a="reset">Hapus semua kemajuan</button>`;
+      <button class="biasa" data-go="#/salam">Ganti nama atau gambar</button><button class="biasa bahaya" data-a="reset">Hapus semua kemajuan</button><p class="kecil" style="text-align:center">Versi ${VERSI}. Tarik layar ke bawah untuk memeriksa pembaruan.</p>`;
   }
+
+  /* ---------- pembaruan: otomatis saat dibuka, atau dengan menarik layar ke bawah ---------- */
+  const info = document.getElementById("tarik"), SW = location.protocol !== "file:" && navigator.serviceWorker, BATAS = 70;
+  let menunggu = false, memeriksa = false, cekPada = Date.now(), infoTimer = 0;
+  const kabar = (t, lama) => { clearTimeout(infoTimer); info.textContent = t; info.className = "tampak"; info.style.transform = ""; if (lama) infoTimer = setTimeout(() => { info.className = ""; }, lama); };
+  const sibuk = () => !!M || !!document.getElementById("nama");   // sedang mengerjakan soal atau mengetik nama
+  function muatUlang() { menunggu = false; try { sessionStorage.setItem("baru", "1"); } catch (e) { /* abaikan */ } location.reload(); }
+  async function cekVersi() {
+    if (memeriksa) return;
+    memeriksa = true; cekPada = Date.now(); kabar("Memeriksa pembaruan…");
+    try {
+      const reg = SW && await SW.getRegistration();
+      if (!reg) return kabar("Pembaruan tidak tersedia di browser ini.", 3000);
+      if (!navigator.onLine) return kabar("Tidak ada internet. Aplikasi tetap bisa dipakai.", 3000);
+      await reg.update();
+      const w = reg.installing || reg.waiting;
+      if (!w) return menunggu ? muatUlang() : kabar("Sudah versi terbaru ✓", 2000);
+      kabar("Mengambil versi baru…", 30000);   // selesai: controllerchange memuat ulang halaman
+      w.addEventListener("statechange", () => { if (w.state === "redundant") kabar("Gagal mengambil versi baru. Coba lagi nanti.", 3000); });
+    } catch (e) { kabar("Gagal memeriksa. Coba lagi saat internet lancar.", 3000); } finally { memeriksa = false; }
+  }
+  if (SW) {
+    let pernah = !!SW.controller;   // pemasangan pertama tidak perlu memuat ulang
+    SW.addEventListener("controllerchange", () => { if (!pernah) { pernah = true; return; } if (sibuk()) menunggu = true; else muatUlang(); });
+    SW.register("sw.js").then((r) => r.active && r.update()).catch(() => { /* tanpa mode offline */ });
+    document.addEventListener("visibilitychange", () => { if (document.hidden || Date.now() - cekPada < 300000) return; cekPada = Date.now(); SW.getRegistration().then((r) => r && r.update()).catch(() => { /* sedang offline */ }); });
+  }
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
+  let tarik = null;
+  addEventListener("touchstart", (e) => { tarik = e.touches.length === 1 && scrollY <= 0 && !sibuk() && !memeriksa ? { x: e.touches[0].clientX, y: e.touches[0].clientY, d: 0 } : null; }, { passive: true });
+  addEventListener("touchmove", (e) => {
+    if (!tarik) return;
+    const dx = Math.abs(e.touches[0].clientX - tarik.x), dy = e.touches[0].clientY - tarik.y;
+    if (scrollY > 0 || e.touches.length > 1 || (!tarik.d && dx > Math.abs(dy))) { if (tarik.d) info.className = ""; tarik = null; info.style.transform = ""; return; }
+    tarik.d = Math.max(0, dy / 2);
+    if (tarik.d < 8) { info.className = ""; info.style.transform = ""; return; }
+    clearTimeout(infoTimer); info.className = "ditarik"; info.textContent = tarik.d >= BATAS ? "Lepas untuk memperbarui" : "Tarik untuk memperbarui";
+    info.style.transform = `translate(-50%, ${Math.min(tarik.d, BATAS + 15) - 60}px)`;
+  }, { passive: true });
+  const lepas = (e) => { if (!tarik) return; const d = tarik.d; tarik = null; info.style.transform = ""; if (e.type === "touchend" && d >= BATAS) cekVersi(); else if (d) info.className = ""; };
+  addEventListener("touchend", lepas); addEventListener("touchcancel", lepas);
+  try { if (sessionStorage.getItem("baru")) { sessionStorage.removeItem("baru"); kabar("Aplikasi sudah diperbarui ✓", 3000); } } catch (e) { /* abaikan */ }
 
   /* ---------- rute & tombol ---------- */
   function tampil() {
-    clearTimeout(tunda); M = null; app.className = ""; scrollTo(0, 0);
+    clearTimeout(tunda); if (menunggu) return muatUlang(); M = null; app.className = ""; scrollTo(0, 0);
     const [, h, a] = location.hash.split("/");
     if (!D.nama) return hSalam();
     if (h === "t" && T[a]) return hTingkat(+a);
