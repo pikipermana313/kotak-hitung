@@ -1,12 +1,12 @@
 /* Tampilan dan alur. Semua data tersimpan di perangkat (localStorage), tanpa server. */
 "use strict";
 (() => {
-  const VERSI = 3;   // harus sama dengan angka VERSI di sw.js
+  const VERSI = 4;   // harus sama dengan angka VERSI di sw.js
   const T = Soal.TINGKAT, PER_LEVEL = 10, KUNCI = "kotak-hitung-v1", app = document.getElementById("app");
   const WARNA = ["#23408E", "#B3372F", "#177A4E", "#7A3E9D", "#B0560A", "#0B7285", "#A62A6B", "#4B5D16"];
   const LENCANA = ["🚀", "🏔️", "🧱", "⚙️", "🔑", "🍰", "💧", "📐"], AVA = ["🦊", "🐯", "🐼", "🦖", "🐙", "🦉"];
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-  const awal = () => ({ nama: "", ava: AVA[0], suara: true, bintang: {}, stat: {}, label: {}, hari: {}, salah: [], jalan: {}, ingat: {}, akhir: "0-0", id: 1 });
+  const awal = () => ({ nama: "", ava: AVA[0], suara: true, bintang: {}, stat: {}, label: {}, hari: {}, salah: [], jalan: {}, ingat: {}, capai: null, perbaiki: 0, sempurna: 0, akhir: "0-0", id: 1 });
   let D; try { D = Object.assign(awal(), JSON.parse(localStorage.getItem(KUNCI) || "{}")); } catch (e) { D = awal(); }
   const simpan = () => { try { localStorage.setItem(KUNCI, JSON.stringify(D)); } catch (e) { /* penyimpanan penuh atau dimatikan */ } };
   const tgl = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -15,6 +15,29 @@
   const tamat = (t) => T[t].level.every((_, l) => D.bintang[`${t}-${l}`]);
   const berikut = (k) => { const [t, l] = pecah(k); return l + 1 < T[t].level.length ? `${t}-${l + 1}` : t + 1 < T.length ? `${t + 1}-0` : null; };
   const pergi = (h) => { if (location.hash === h) tampil(); else location.hash = h; };
+
+  /* ---------- pencapaian: dihitung dari data latihan, sekali didapat tidak hilang ---------- */
+  const TANTANGAN = [
+    ["mulai", "👣", "Langkah pertama", "Selesaikan 1 level", 1, () => Object.keys(D.bintang).length],
+    ["jelajah", "🧭", "Penjelajah", "Coba semua materi", T.length, () => new Set(Object.keys(D.stat).map((k) => pecah(k)[0])).size],
+    ["b100", "💯", "Seratus benar", "Jawab 100 soal dengan benar", 100, () => jumlahBenar()],
+    ["b500", "🔥", "Lima ratus benar", "Jawab 500 soal dengan benar", 500, () => jumlahBenar()],
+    ["b1000", "🏆", "Seribu benar", "Jawab 1.000 soal dengan benar", 1000, () => jumlahBenar()],
+    ["sempurna", "🎯", "Tanpa salah", "Selesaikan 1 level tanpa salah", 1, () => D.sempurna],
+    ["t1", "⭐", "Bintang tiga", "Dapatkan 3 bintang di 1 level", 1, () => tigaBintang()],
+    ["t10", "🌟", "Kolektor bintang", "Dapatkan 3 bintang di 10 level", 10, () => tigaBintang()],
+    ["tsemua", "👑", "Juara kelas 4", "Dapatkan 3 bintang di semua level", T.reduce((a, x) => a + x.level.length, 0), () => tigaBintang()],
+    ["perbaiki", "🛠️", "Belajar dari salah", "Perbaiki 10 soal di Tinjau kesalahan", 10, () => D.perbaiki],
+    ["h3", "📅", "Rajin 3 hari", "Berlatih 3 hari berturut-turut", 3, () => hariBeruntun()],
+    ["h7", "🗓️", "Rajin seminggu", "Berlatih 7 hari berturut-turut", 7, () => hariBeruntun()],
+  ];
+  const MATERI = T.map((x, i) => [`m${i}`, LENCANA[i], x.nama, "Selesaikan semua level", x.level.length, () => x.level.filter((_, l) => D.bintang[`${i}-${l}`]).length]);
+  const SEMUA = [...TANTANGAN, ...MATERI];
+  const jumlahBenar = () => Object.values(D.hari).reduce((a, x) => a + x.b, 0), tigaBintang = () => Object.values(D.bintang).filter((n) => n === 3).length;
+  function hariBeruntun() { let n = 0, maks = 0, lalu = null; Object.keys(D.hari).sort().forEach((k) => { const [y, m, d] = k.split("-").map(Number), h = Date.UTC(y, m - 1, d) / 864e5; n = lalu != null && h - lalu === 1 ? n + 1 : 1; maks = Math.max(maks, n); lalu = h; }); return maks; }
+  function cekCapai() { const baru = SEMUA.filter(([id, , , , target, nilai]) => !D.capai[id] && nilai() >= target); baru.forEach(([id]) => { D.capai[id] = tgl(); }); return baru; }
+  if (!D.capai) { D.capai = {}; cekCapai(); simpan(); }   // kemajuan dari versi lama langsung dihitung
+  const batangMaju = (n, m) => `<span class="btg"><i style="width:${Math.min(100, n / m * 100)}%"></i></span>`;
 
   let AC;
   function bunyi(nada) {
@@ -40,8 +63,18 @@
         <button class="bulat" data-a="suara" aria-label="${D.suara ? "Matikan" : "Nyalakan"} suara">${D.suara ? "🔊" : "🔇"}</button></header>
       <section class="kartu lanjut"><div><p class="kecil">${T[t].nama}</p><h2>${lvl(k)[0]}</h2>${j && j.b ? `<p class="kecil">Sudah ${j.b} dari ${PER_LEVEL} soal</p>` : ""}</div><button class="utama" data-go="#/main/${k}">${j && (j.b || j.s) ? "Lanjutkan" : "Mulai latihan"}</button></section>
       ${D.salah.length ? `<button class="tk" data-go="#/tinjau"><span class="tab" style="--warna:var(--merah)">${D.salah.length}</span><span class="isi1"><b>Tinjau kesalahan</b><span class="kecil">Coba lagi soal yang pernah salah</span></span></button>` : ""}
+      ${kotakCapai()}
       <h2>Pilih materi</h2><div class="daftar">${T.map((x, i) => { const n = x.level.filter((_, l) => D.bintang[`${i}-${l}`]).length; return `<button class="tk" style="--warna:${WARNA[i]}" data-go="#/t/${i}"><span class="tab ${/^[^<]{4,}/.test(x.ikon) ? "pjg" : ""}">${x.ikon}</span><span class="isi1"><b>${x.nama}</b><span class="kecil">${n} dari ${x.level.length} level selesai</span></span>${tamat(i) ? `<span class="lc" role="img" aria-label="Lencana didapat">${LENCANA[i]}</span>` : ""}</button>`; }).join("")}</div>
       <button class="biasa" data-go="#/kakak">Halaman kakak</button>`;
+  }
+  function kotakCapai() {
+    const n = SEMUA.filter(([id]) => D.capai[id]).length, dapat = SEMUA.filter(([id]) => D.capai[id]).sort((a, b) => D.capai[b[0]].localeCompare(D.capai[a[0]])).slice(0, 5);
+    const dekat = SEMUA.filter(([id]) => !D.capai[id]).map((x) => ({ x, v: x[5]() })).sort((a, b) => b.v / b.x[4] - a.v / a.x[4])[0];
+    return `<button class="kartu capai" data-go="#/pencapaian"><span class="baris"><b>Pencapaian</b><span class="kecil">${n} dari ${SEMUA.length} ›</span></span>${dapat.length ? `<span class="deret" aria-hidden="true">${dapat.map((x) => x[1]).join(" ")}</span>` : ""}${dekat ? `<span class="kecil">Berikutnya: ${dekat.x[0][0] === "m" && /^m\d/.test(dekat.x[0]) ? `selesaikan semua level ${dekat.x[2]}` : dekat.x[3][0].toLowerCase() + dekat.x[3].slice(1)} (${dekat.v} dari ${Soal.f(dekat.x[4])})</span>${batangMaju(dekat.v, dekat.x[4])}` : '<span class="kecil">Semua pencapaian sudah kamu dapat!</span>'}</button>`;
+  }
+  function hCapai() {
+    const petak = ([id, ik, nama, syarat, m, nilai]) => { const ok = D.capai[id], v = Math.min(nilai(), m); return `<div class="kartu cp ${ok ? "dapat" : ""}"><span class="ik" aria-hidden="true">${ik}</span><b>${nama}</b><span class="kecil">${syarat}</span>${ok ? '<span class="sdh">✓ Didapat</span>' : `${batangMaju(v, m)}<span class="kecil">${Soal.f(v)} dari ${Soal.f(m)}</span>`}</div>`; };
+    app.innerHTML = kepala("Pencapaian", `${SEMUA.filter(([id]) => D.capai[id]).length} dari ${SEMUA.length} didapat`, "#/") + `<h2>Tantangan</h2><div class="cps">${TANTANGAN.map(petak).join("")}</div><h2>Lencana materi</h2><div class="cps">${MATERI.map(petak).join("")}</div>`;
   }
   const kepala = (judul, sub, balik) => `<header class="atas"><button class="bulat" data-go="${balik}" aria-label="Kembali">←</button><div class="isi1"><p class="kecil">${sub}</p><h2>${judul}</h2></div></header>`;
   function hTingkat(t) {
@@ -109,10 +142,10 @@
     catat(ok);
     if (ok) {
       M.fase = "benar";
-      if (M.coba) { D.salah = D.salah.filter((x) => x.id !== M.coba.id); bunyi(BENAR); simpan(); return gLatihan(); }
+      if (M.coba) { D.salah = D.salah.filter((x) => x.id !== M.coba.id); D.perbaiki++; umumkan(cekCapai()); bunyi(BENAR); simpan(); return gLatihan(); }
       j.b++; j.q = null;
-      if (j.b >= PER_LEVEL) { const n = j.s <= 1 ? 3 : j.s <= 4 ? 2 : 1, [t] = pecah(M.k), dulu = tamat(t); M.fase = "selesai"; M.hasil = { n, s: j.s }; D.bintang[M.k] = Math.max(n, D.bintang[M.k] || 0); M.hasil.lencana = !dulu && tamat(t); delete D.jalan[M.k]; D.akhir = berikut(M.k) || M.k; simpan(); bunyi(TUNTAS); return gSelesai(); }
-      const m = M; simpan(); bunyi(BENAR); gLatihan();
+      if (j.b >= PER_LEVEL) { const n = j.s <= 1 ? 3 : j.s <= 4 ? 2 : 1; M.fase = "selesai"; M.hasil = { n, s: j.s }; D.bintang[M.k] = Math.max(n, D.bintang[M.k] || 0); if (!j.s) D.sempurna++; M.hasil.baru = cekCapai(); delete D.jalan[M.k]; D.akhir = berikut(M.k) || M.k; simpan(); bunyi(TUNTAS); return gSelesai(); }
+      const m = M; umumkan(cekCapai()); simpan(); bunyi(BENAR); gLatihan();
       tunda = setTimeout(() => { if (M !== m) return; j.q = M.q = soalBaru(); simpan(); siap(); gLatihan(); }, 1100);
     } else {
       M.fase = "salah"; M.j = v; M.dg = Soal.diagnosa(q, v);
@@ -121,6 +154,7 @@
       simpan(); bunyi(SALAH); gLatihan(); scrollTo(0, 0);
     }
   }
+  const umumkan = (baru) => { if (baru.length) kabar(`Pencapaian baru: ${baru.map((x) => `${x[1]} ${x[2]}`).join(", ")}`, 4000); };
   const caraHtml = (q) => `<section class="kartu cara"><h2>Cara mengerjakan</h2>${q.susun ? `<div class="peraga">${q.susun}</div>` : ""}<ol>${q.langkah.map((x) => `<li>${x}</li>`).join("")}</ol></section>`;
   const bandingHtml = (q, j) => `<div class="banding"><div class="jmu"><small>Jawabanmu</small><b>${jawabHtml(q, j)}</b></div><div class="jok"><small>Yang benar</small><b>${jawabHtml(q, q.kunci)}</b></div></div>`;
   const soalUlang = (q) => `<div style="text-align:center;display:grid;gap:10px">${q.perintah ? `<p class="kecil">${q.perintah}</p>` : ""}<div style="font-size:${q.besar ? 24 : 18}px;font-weight:700">${q.teks}</div>${q.gambar || ""}</div>`;
@@ -129,9 +163,9 @@
     app.innerHTML = kepala("Belum tepat, ayo lihat caranya", lvl(M.k)[0], M.coba ? "#/tinjau" : `#/t/${pecah(M.k)[0]}`) + `<section class="kartu" style="display:grid;gap:14px">${soalUlang(M.q)}${bandingHtml(M.q, M.j)}<p class="guru">✎ ${M.dg.s}</p></section>${caraHtml(M.q)}<button class="utama" data-a="lagi">Coba soal serupa</button>`;
   }
   function gSelesai() {
-    const h = M.hasil, n = berikut(M.k), [t] = pecah(M.k);
+    const h = M.hasil, n = berikut(M.k);
     app.className = "";
-    app.innerHTML = `<div class="tengah"><div class="bbesar">${bintang(h.n).replace('class="bt"', 'class="bt" style="font-size:inherit"')}</div><h1>Level selesai!</h1><p>${lvl(M.k)[0]}: ${h.s ? `${h.s} kali salah sebelum tuntas.` : "semua benar tanpa salah!"}</p>${h.lencana ? `<div class="kartu"><div class="cap">${LENCANA[t]}</div><b>Lencana ${T[t].nama} kamu dapat!</b></div>` : ""}${h.n < 3 ? '<p class="kecil">Salah paling banyak 1 kali untuk mendapat 3 bintang.</p>' : ""}</div>
+    app.innerHTML = `<div class="tengah"><div class="bbesar">${bintang(h.n).replace('class="bt"', 'class="bt" style="font-size:inherit"')}</div><h1>Level selesai!</h1><p>${lvl(M.k)[0]}: ${h.s ? `${h.s} kali salah sebelum tuntas.` : "semua benar tanpa salah!"}</p>${h.baru.length ? `<div class="kartu" style="width:100%"><h2>Pencapaian baru!</h2>${h.baru.map((x) => `<div class="cbaru"><span aria-hidden="true">${x[1]}</span><b>${x[2]}</b></div>`).join("")}</div>` : ""}${h.n < 3 ? '<p class="kecil">Salah paling banyak 1 kali untuk mendapat 3 bintang.</p>' : ""}</div>
       ${n ? `<button class="utama" data-go="#/main/${n}">Lanjut: ${lvl(n)[0]}</button>` : ""}<button class="biasa" data-a="ulanglevel">Ulangi level ini</button><button class="biasa" data-go="#/">Ke beranda</button>`;
     scrollTo(0, 0);
   }
@@ -204,6 +238,7 @@
     if (h === "coba") { const x = D.salah.find((y) => y.id === +a); return x ? mulai(x.k, x) : hTinjau(); }
     if (h === "tinjau") return hTinjau();
     if (h === "kakak") return hKakak();
+    if (h === "pencapaian") return hCapai();
     if (h === "salam") return hSalam();
     hBeranda();
   }
@@ -217,7 +252,7 @@
     tip: () => { M.tip = true; gLatihan(); }, jawab,
     lagi: () => { M.q = soalBaru(M.q.g); if (!M.coba) D.jalan[M.k].q = M.q; simpan(); siap(); gLatihan(); scrollTo(0, 0); },
     ulanglevel: () => mulai(M.k),
-    reset: (_, b) => { if (!b.dataset.yakin) { b.dataset.yakin = 1; b.textContent = "Yakin? Ketuk lagi untuk menghapus"; return; } const { nama, ava, suara } = D; D = Object.assign(awal(), { nama, ava, suara }); simpan(); hKakak(); },
+    reset: (_, b) => { if (!b.dataset.yakin) { b.dataset.yakin = 1; b.textContent = "Yakin? Ketuk lagi untuk menghapus"; return; } const { nama, ava, suara } = D; D = Object.assign(awal(), { nama, ava, suara, capai: {} }); simpan(); hKakak(); },
   };
   app.addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; if (b.dataset.go) pergi(b.dataset.go); else if (AKSI[b.dataset.a] && !(M && M.fase === "benar")) AKSI[b.dataset.a](b.dataset.v, b); });
   addEventListener("keydown", (e) => {

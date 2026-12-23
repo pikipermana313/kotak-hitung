@@ -69,3 +69,9 @@ input { width: 100%; font: inherit; font-size: 20px; font-weight: 700; color: in
 html, body { overscroll-behavior-y: contain; }
 #tarik { position: fixed; z-index: 5; top: env(safe-area-inset-top); left: 50%; transform: translate(-50%, -80px); width: max-content; max-width: calc(100vw - 32px); padding: 10px 18px; background: var(--tinta); color: #fff; border-radius: 12px; font-size: 15.5px; font-weight: 700; text-align: center; transition: transform .2s; pointer-events: none; visibility: hidden; }
 #tarik.tampak { transform: translate(-50%, 14px); visibility: visible; } #tarik.ditarik { transition: none; visibility: visible; }
+/* pencapaian */
+.capai { width: 100%; text-align: left; display: grid; gap: 8px; } .capai .baris { display: flex; justify-content: space-between; align-items: baseline; } .capai .baris b { font-size: 19px; font-weight: 800; } .deret { font-size: 28px; line-height: 1.2; letter-spacing: 6px; }
+.btg { display: block; width: 100%; height: 10px; border-radius: 5px; background: var(--petak); overflow: hidden; } .btg i { display: block; height: 100%; background: var(--kuning2); border-radius: 5px; }
+.cps { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .cp { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; padding: 14px 10px; } .cp b { line-height: 1.25; } .cp .kecil { line-height: 1.35; } .cp .btg, .cp .sdh { margin-top: auto; }
+.cp .ik { font-size: 40px; line-height: 1.15; filter: grayscale(1); opacity: .4; } .cp.dapat { border-color: var(--kuning2); background: #FFF9E8; } .cp.dapat .ik { filter: none; opacity: 1; } .cp .sdh { color: var(--hijau); font-weight: 800; font-size: 15px; }
+.cbaru { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 8px; } .cbaru span { font-size: 34px; line-height: 1.2; }
