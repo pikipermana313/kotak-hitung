@@ -1,5 +1,5 @@
 {
-  "id": "./", "name": "Kotak Hitung – Matematika Kelas 4", "short_name": "Kotak Hitung", "description": "Latihan matematika kelas 4, bisa dipakai tanpa internet.",
+  "id": "./", "name": "Kotak Hitung – Matematika SD", "short_name": "Kotak Hitung", "description": "Latihan matematika SD, bisa dipakai tanpa internet.",
   "lang": "id", "start_url": "./", "scope": "./", "display": "standalone", "orientation": "portrait", "background_color": "#F6F9FC", "theme_color": "#23408E",
   "icons": [
     { "src": "ikon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },

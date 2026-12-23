@@ -75,3 +75,7 @@ html, body { overscroll-behavior-y: contain; }
 .cps { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .cp { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; padding: 14px 10px; } .cp b { line-height: 1.25; } .cp .kecil { line-height: 1.35; } .cp .btg, .cp .sdh { margin-top: auto; }
 .cp .ik { font-size: 40px; line-height: 1.15; filter: grayscale(1); opacity: .4; } .cp.dapat { border-color: var(--kuning2); background: #FFF9E8; } .cp.dapat .ik { filter: none; opacity: 1; } .cp .sdh { color: var(--hijau); font-weight: 800; font-size: 15px; }
 .cbaru { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 8px; } .cbaru span { font-size: 34px; line-height: 1.2; }
+/* pilihan kelas */
+.kls { display: flex; align-items: center; gap: 8px; } .kls span { font-weight: 800; margin-right: 4px; } .kls button { flex: 1; max-width: 88px; min-height: 48px; background: var(--putih); border: 2px solid var(--garis); border-radius: 12px; font-size: 20px; font-weight: 800; } .kls button.on { background: var(--biru); border-color: var(--biru); color: #fff; }
+.gb { width: 100%; } .gbr .atap { fill: #FFE9AE; } .gbr .sisi { fill: #F0B93B; }
+.peraga { grid-template-columns: minmax(0, 1fr); } .peraga > table, .peraga > pre { justify-self: center; } .peraga > .tempat { max-width: 100%; } .tempat th { padding: 6px 4px; line-height: 1.25; font-size: 13.5px; } .tempat td { padding: 6px 4px; }

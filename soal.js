@@ -1,4 +1,4 @@
-/* Mesin soal kelas 4: setiap pembuat soal mengembalikan data biasa (bisa disimpan sebagai JSON).
+/* Mesin soal: alat bersama dan materi kelas 4 (kelas lain di kelas3.js, kelas5.js). setiap pembuat soal mengembalikan data biasa (bisa disimpan sebagai JSON).
    { teks, besar, gambar, tipe, kunci, opsi, satuan, langkah[], susun, tip, salah:[{j,t,s}] }
    tipe: angka | desimal | sisa ("q|r") | pecahan ("n/d") | pilih | urut ("a;b;c") */
 "use strict";
@@ -107,7 +107,7 @@ const Soal = (() => {
   const S = (o) => {
     const q = Object.assign({ tipe: "angka", langkah: [], tip: "Hitung pelan-pelan, lalu periksa sekali lagi.", salah: [] }, o);
     q.kunci = String(q.kunci);
-    q.salah = q.salah.filter((x) => x && !sama(q.tipe, x.j, q.kunci)).map((x) => ({ j: String(x.j), t: x.t, s: x.s }));
+    q.salah = q.salah.filter((x) => x && (q.tipe !== "angka" || /^\d+$/.test(x.j)) && !sama(q.tipe, x.j, q.kunci)).map((x) => ({ j: String(x.j), t: x.t, s: x.s }));
     return q;
   };
   const X = (j, t, s) => ({ j, t, s });
@@ -134,16 +134,16 @@ const Soal = (() => {
   };
 
   /* ---------- 2. bilangan sampai 10.000 ---------- */
-  const bedaAngka = () => sampai(() => ri(1023, 9876), (n) => new Set(String(n)).size === 4 && !String(n).includes("0"));
-  const nilaiTempat = () => {
-    const n = bedaAngka(), d = dg(n), i = ri(0, 3), v = d[i] * 10 ** i;
+  const bedaAngka = (p) => sampai(() => ri(10 ** (p - 1), 10 ** p - 1), (n) => new Set(String(n)).size === p && !String(n).includes("0"));
+  const nilaiTempat = (p = 4) => () => {
+    const n = bedaAngka(p), d = dg(n), i = ri(0, p - 1), v = d[i] * 10 ** i;
     if (rng() < .6) return S({ teks: `Berapa nilai angka <b>${d[i]}</b> pada bilangan <b>${f(n)}</b>?`, kunci: v, langkah: [`Angka ${d[i]} menempati tempat ${TEMPAT[i]}.`, `Nilainya ${d[i]} ${TEMPAT[i]} = ${f(v)}.`], susun: tabelTempat(n), tip: "Lihat dulu angka itu ada di tempat apa.", salah: [X(d[i], "Nilai angka", `${d[i]} itu angkanya. Nilainya bergantung pada tempatnya.`), X(v * 10, "Salah tempat", "Tempatnya bergeser satu ke kiri."), X(v / 10, "Salah tempat", "Tempatnya bergeser satu ke kanan.")] });
-    return S({ teks: `Pada bilangan <b>${f(n)}</b>, angka berapa yang menempati tempat <b>${TEMPAT[i]}</b>?`, kunci: d[i], langkah: ["Urutkan tempatnya dari kanan: satuan, puluhan, ratusan, ribuan.", `Tempat ${TEMPAT[i]} diisi angka ${d[i]}.`], susun: tabelTempat(n), tip: "Dari kanan: satuan, puluhan, ratusan, ribuan.", salah: [X(d[3 - i], "Salah tempat", "Tempat bilangan dihitung dari kanan, bukan dari kiri."), X(v, "Nilai angka", "Yang ditanya angkanya saja, bukan nilainya.")] });
+    return S({ teks: `Pada bilangan <b>${f(n)}</b>, angka berapa yang menempati tempat <b>${TEMPAT[i]}</b>?`, kunci: d[i], langkah: [`Urutkan tempatnya dari kanan: ${TEMPAT.slice(0, p).join(", ")}.`, `Tempat ${TEMPAT[i]} diisi angka ${d[i]}.`], susun: tabelTempat(n), tip: `Dari kanan: ${TEMPAT.slice(0, p).join(", ")}.`, salah: [X(d[p - 1 - i], "Salah tempat", "Tempat bilangan dihitung dari kanan, bukan dari kiri."), X(v, "Nilai angka", "Yang ditanya angkanya saja, bukan nilainya.")] });
   };
-  const bandingBulat = () => {
-    const a = ri(1000, 9999); let b = pil([() => a + pil([-1, 1]) * ri(1, 9) * pil([1, 10, 100]), () => ri(100, 9999), () => a])(); if (b < 100 || b > 9999) b = a - 10;
+  const bandingBulat = (lo = 1000, hi = 9999) => () => {
+    const a = ri(lo, hi); let b = pil([() => a + pil([-1, 1]) * ri(1, 9) * pil([1, 10, lo / 10]), () => ri(lo / 10, hi), () => a])(); if (b < lo / 10 || b > hi) b = a - 10;
     const A = dg(a).reverse(), B = dg(b).reverse(), i = A.findIndex((x, k) => x !== B[k]);
-    const L = a === b ? ["Semua angkanya sama, jadi kedua bilangan sama besar."] : A.length !== B.length ? [`${f(a)} punya ${A.length} angka, sedangkan ${f(b)} punya ${B.length} angka.`, "Bilangan yang angkanya lebih banyak lebih besar."] : ["Bandingkan mulai dari angka paling kiri.", `Angka pertama yang berbeda ada di tempat ${TEMPAT[3 - i]}: ${A[i]} dan ${B[i]}.`, `Jadi, ${f(a)} ${a < b ? "lebih kecil" : "lebih besar"} dari ${f(b)}.`];
+    const L = a === b ? ["Semua angkanya sama, jadi kedua bilangan sama besar."] : A.length !== B.length ? [`${f(a)} punya ${A.length} angka, sedangkan ${f(b)} punya ${B.length} angka.`, "Bilangan yang angkanya lebih banyak lebih besar."] : ["Bandingkan mulai dari angka paling kiri.", `Angka pertama yang berbeda ada di tempat ${TEMPAT[A.length - 1 - i]}: ${A[i]} dan ${B[i]}.`, `Jadi, ${f(a)} ${a < b ? "lebih kecil" : "lebih besar"} dari ${f(b)}.`];
     return banding(f(a), f(b), a - b, { langkah: L, tip: "Bandingkan dari angka paling kiri. Ujung lancip tanda menghadap bilangan yang lebih kecil.", salah: [X(a < b ? "gt" : "lt", "Tanda terbalik", "Tandanya terbalik. Ujung lancip menghadap bilangan yang lebih kecil.")] });
   };
   const urutSoal = (vals, teksnya, L, tip) => {
@@ -152,16 +152,16 @@ const Soal = (() => {
     return S({ teks: `Urutkan dari yang <b>${naik ? "terkecil" : "terbesar"}</b>.`, tipe: "urut", opsi: acak(vals).map((v) => ({ v: teksnya(v), h: teksnya(v) })), kunci: k, langkah: [...L, `Urutannya: ${u.map(teksnya).join("; ")}.`], tip, salah: [X(u.slice().reverse().map(teksnya).join(";"), "Urutan terbalik", `Urutanmu terbalik. Yang diminta mulai dari yang ${naik ? "terkecil" : "terbesar"}.`)] });
   };
   const urutBulat = () => { const r = ri(1, 8) * 1000; const v = sampai(() => [r + ri(100, 999), r + ri(100, 999), r + ri(1000, 1900), ri(100, 999)], (x) => new Set(x).size === 4); return urutSoal(v, f, ["Lihat ribuannya dulu, lalu ratusan, puluhan, dan satuan."], "Mulai dari ribuannya. Kalau sama, lihat ratusannya."); };
-  const bulatkan = () => {
-    const i = ri(1, 3), p = 10 ** i, n = sampai(() => ri(i === 3 ? 1001 : 101, 9899), (x) => x % p !== 0), d = dg(n)[i - 1], bawah = Math.floor(n / p) * p, naik = d >= 5, k = naik ? bawah + p : bawah;
-    return S({ teks: `Bulatkan <b>${f(n)}</b> ke <b>${TEMPAT[i]}</b> terdekat.`, kunci: k, langkah: [`Lihat angka di kanan tempat ${TEMPAT[i]}, yaitu angka ${TEMPAT[i - 1]}: ${d}.`, naik ? `${d} termasuk 5 atau lebih, jadi dibulatkan ke atas.` : `${d} kurang dari 5, jadi dibulatkan ke bawah.`, `${f(n)} dibulatkan menjadi ${f(k)}.`], tip: `Lihat angka ${TEMPAT[i - 1]}. Kurang dari 5 turun, 5 atau lebih naik.`, salah: [X(naik ? bawah : bawah + p, "Arah pembulatan", naik ? `Angka ${TEMPAT[i - 1]}nya ${d}, jadi seharusnya naik.` : `Angka ${TEMPAT[i - 1]}nya ${d}, jadi seharusnya turun.`), ...[1, 2, 3].filter((k2) => k2 !== i).map((k2) => X(Math.round(n / 10 ** k2) * 10 ** k2, "Salah tempat", `Itu pembulatan ke ${TEMPAT[k2]}. Yang diminta ke ${TEMPAT[i]}.`))] });
+  const bulatkan = (i0 = 1, i1 = 3, maks = 9899) => () => {
+    const i = ri(i0, i1), p = 10 ** i, n = sampai(() => ri(Math.max(101, p + 1), maks), (x) => x % p !== 0), d = dg(n)[i - 1], bawah = Math.floor(n / p) * p, naik = d >= 5, k = naik ? bawah + p : bawah;
+    return S({ teks: `Bulatkan <b>${f(n)}</b> ke <b>${TEMPAT[i]}</b> terdekat.`, kunci: k, langkah: [`Lihat angka di kanan tempat ${TEMPAT[i]}, yaitu angka ${TEMPAT[i - 1]}: ${d}.`, naik ? `${d} termasuk 5 atau lebih, jadi dibulatkan ke atas.` : `${d} kurang dari 5, jadi dibulatkan ke bawah.`, `${f(n)} dibulatkan menjadi ${f(k)}.`], tip: `Lihat angka ${TEMPAT[i - 1]}. Kurang dari 5 turun, 5 atau lebih naik.`, salah: [X(naik ? bawah : bawah + p, "Arah pembulatan", naik ? `Angka ${TEMPAT[i - 1]}nya ${d}, jadi seharusnya naik.` : `Angka ${TEMPAT[i - 1]}nya ${d}, jadi seharusnya turun.`), ...[1, 2, 3, 4].filter((k2) => k2 !== i && k2 >= i0 && k2 <= i1).map((k2) => X(Math.round(n / 10 ** k2) * 10 ** k2, "Salah tempat", `Itu pembulatan ke ${TEMPAT[k2]}. Yang diminta ke ${TEMPAT[i]}.`))] });
   };
   const SAT = ["", "satu", "dua", "tiga", "empat", "lima", "enam", "tujuh", "delapan", "sembilan", "sepuluh", "sebelas"];
   const eja = (n) => n < 12 ? SAT[n] : n < 20 ? eja(n - 10) + " belas" : n < 100 ? `${eja(Math.floor(n / 10))} puluh ${eja(n % 10)}`.trim() : n < 200 ? `seratus ${eja(n - 100)}`.trim() : n < 1000 ? `${eja(Math.floor(n / 100))} ratus ${eja(n % 100)}`.trim() : n < 2000 ? `seribu ${eja(n - 1000)}`.trim() : `${eja(Math.floor(n / 1000))} ribu ${eja(n % 1000)}`.trim();
-  const uraian = () => {
-    const n = ri(1001, 9999), d = dg(n), b = [3, 2, 1, 0].filter((i) => d[i]), L = b.map((i) => `${d[i]} di tempat ${TEMPAT[i]}`), tanpa0 = Number(String(n).replace(/0/g, ""));
+  const uraian = (lo = 1001, hi = 9999) => () => {
+    const n = ri(lo, hi), d = dg(n), b = [3, 2, 1, 0].filter((i) => d[i]), L = b.map((i) => `${d[i]} di tempat ${TEMPAT[i]}`), tanpa0 = Number(String(n).replace(/0/g, ""));
     const s0 = X(tanpa0, "Angka 0 terlewat", "Tempat yang kosong harus diisi angka 0.");
-    if (rng() < .5 && b.length > 1) return S({ besar: true, kecil: true, teks: `${b.map((i) => f(d[i] * 10 ** i)).join(" + ")} = ...`, kunci: n, langkah: [`Isi tempatnya: ${L.join(", ")}.`, `Tempat yang tidak disebut diisi 0. Hasilnya ${f(n)}.`], susun: tabelTempat(n), tip: "Isi ribuan, ratusan, puluhan, dan satuannya. Tempat kosong diisi 0.", salah: [s0] });
+    if (rng() < .5 && b.length > 1) return S({ besar: true, kecil: true, teks: `${b.map((i) => f(d[i] * 10 ** i)).join(" + ")} = ...`, kunci: n, langkah: [`Isi tempatnya: ${L.join(", ")}.`, `Tempat yang tidak disebut diisi 0. Hasilnya ${f(n)}.`], susun: tabelTempat(n), tip: "Isi setiap tempat dari kiri. Tempat kosong diisi 0.", salah: [s0] });
     return S({ teks: `Tulis dengan angka:<br><b>${eja(n)}</b>`, kunci: n, langkah: [`Isi tempatnya: ${L.join(", ")}.`, `Tempat yang tidak disebut diisi 0. Hasilnya ${f(n)}.`], susun: tabelTempat(n), tip: "Tempat yang tidak disebut diisi 0.", salah: [s0] });
   };
   const polaBulat = () => { const s = pil([5, 10, 25, 50, 100, 200, 250]), naik = rng() < .6, a = naik ? ri(10, 80) * 25 : ri(100, 300) * 25, k = naik ? 1 : -1, u = [0, 1, 2, 3].map((i) => a + k * i * s); return S({ besar: true, kecil: true, teks: `${u.slice(0, 3).map(f).join(", ")}, ...`, perintah: "Lanjutkan polanya.", kunci: u[3], langkah: [`Selisih bilangan yang berurutan: ${f(s)}.`, `Polanya selalu ${naik ? "ditambah" : "dikurangi"} ${f(s)}.`, `${f(u[2])} ${naik ? "+" : "−"} ${f(s)} = ${f(u[3])}.`], tip: "Cari selisih dua bilangan yang bersebelahan.", salah: [X(u[2] - k * s, "Arah pola", "Polanya bergerak ke arah sebaliknya.")] }); };
@@ -173,10 +173,12 @@ const Soal = (() => {
   const selisihAngka = (a, b) => { const A = dg(a), B = dg(b); return A.reduce((h, x, i) => h + Math.abs(x - (B[i] || 0)) * 10 ** i, 0); };
   const oTambah = (a, b) => { const c = caraTambah(a, b); return { kunci: a + b, langkah: c.langkah, susun: c.susun, cek: c.hasil, tip: "Mulai dari satuan. Kalau hasilnya 10 atau lebih, simpan 1.", dekat: 1, salah: [X(tanpaSimpan(a, b), "Lupa menyimpan", "Kamu lupa menambahkan angka simpanan."), X(Math.abs(a - b), "Salah tanda", "Itu hasil pengurangan. Soalnya penjumlahan.")] }; };
   const oKurang = (a, b) => { const c = caraKurang(a, b); return { kunci: a - b, langkah: c.langkah, susun: c.susun, cek: c.hasil, tip: "Mulai dari satuan. Kalau angka atas kurang, pinjam dari tempat di kirinya.", dekat: 1, salah: [X(selisihAngka(a, b), "Lupa meminjam", "Angka atas lebih kecil dari angka bawah. Pinjam dulu, jangan dibalik."), X(a + b, "Salah tanda", "Itu hasil penjumlahan. Soalnya pengurangan.")] }; };
+  const buatT = (n, lo, maks) => sampai(() => [ri(lo, maks), ri(lo, maks)], ([a, b]) => a + b <= maks && (n ? adaSimpan(a, b) >= 1 : adaSimpan(a, b) === 0));
+  const buatK = (n, lo, maks) => sampai(() => [ri(lo * 2, maks), ri(lo, maks)], ([a, b]) => a - b >= 12 && (n ? adaPinjam(a, b) >= 1 : adaPinjam(a, b) === 0));
   const buatTambah = (n) => sampai(() => [ri(120, 7999), ri(110, 4999)], ([a, b]) => a + b <= 9999 && (n ? adaSimpan(a, b) >= 1 : adaSimpan(a, b) === 0 && a > b));
   const buatKurang = (n) => sampai(() => [ri(300, 9999), ri(105, 8000)], ([a, b]) => a - b > 20 && (n ? adaPinjam(a, b) >= 1 : adaPinjam(a, b) === 0));
-  const tambah = (n) => () => { const [a, b] = buatTambah(n); return S(Object.assign({ besar: true, teks: `${f(a)} + ${f(b)} = ...` }, oTambah(a, b))); };
-  const kurang = (n) => () => { const [a, b] = buatKurang(n); return S(Object.assign({ besar: true, teks: `${f(a)} − ${f(b)} = ...` }, oKurang(a, b))); };
+  const tambah = (n, lo, maks) => () => { const [a, b] = maks ? buatT(n, lo, maks) : buatTambah(n); return S(Object.assign({ besar: true, teks: `${f(a)} + ${f(b)} = ...` }, oTambah(a, b))); };
+  const kurang = (n, lo, maks) => () => { const [a, b] = maks ? buatK(n, lo, maks) : buatKurang(n); return S(Object.assign({ besar: true, teks: `${f(a)} − ${f(b)} = ...` }, oKurang(a, b))); };
   const ceritaTK = () => {
     const n = pil(NAMA);
     if (rng() < .5) { const [a, b] = buatTambah(1), [t, s] = pil([[`Perpustakaan punya ${f(a)} buku, lalu mendapat sumbangan ${f(b)} buku. Berapa buku perpustakaan sekarang?`, "buku"], [`Hari Sabtu datang ${f(a)} pengunjung kebun binatang, dan hari Minggu ${f(b)} pengunjung. Berapa pengunjung dalam dua hari itu?`, "orang"], [`${n} menabung Rp${f(a)}, lalu menabung lagi Rp${f(b)}. Berapa rupiah tabungan ${n} sekarang?`, "rupiah"]]); const o = oTambah(a, b); o.langkah.unshift(`Jumlahnya bertambah, jadi ${f(a)} + ${f(b)}.`); return S(Object.assign({ teks: t, satuan: s }, o)); }
@@ -274,7 +276,7 @@ const Soal = (() => {
 
   const TINGKAT = [
     { nama: "Perkalian & pembagian dasar", ikon: "×", level: [["Perkalian 2 sampai 5", [kaliDasar(2, 5)]], ["Perkalian 6 sampai 10", [kaliDasar(6, 10)]], ["Pembagian dasar", [bagiDasar]], ["Kotak kosong & soal cerita", [kaliHilang, ceritaDasar]]] },
-    { nama: "Bilangan sampai 10.000", ikon: "1.000", level: [["Nilai tempat", [nilaiTempat]], ["Membandingkan & mengurutkan", [bandingBulat, urutBulat]], ["Membulatkan", [bulatkan]], ["Menulis bilangan & pola", [uraian, polaBulat]]] },
+    { nama: "Bilangan sampai 10.000", ikon: "1.000", level: [["Nilai tempat", [nilaiTempat()]], ["Membandingkan & mengurutkan", [bandingBulat(), urutBulat]], ["Membulatkan", [bulatkan()]], ["Menulis bilangan & pola", [uraian(), polaBulat]]] },
     { nama: "Tambah & kurang bersusun", ikon: "+ −", level: [["Tambah tanpa menyimpan", [tambah(0)]], ["Tambah dengan menyimpan", [tambah(1)]], ["Kurang tanpa meminjam", [kurang(0)]], ["Kurang dengan meminjam", [kurang(1)]], ["Soal cerita", [ceritaTK]]] },
     { nama: "Kali & bagi bersusun", ikon: "÷", level: [["Puluhan × satuan", [kali1(12, 99)]], ["Ratusan × satuan", [kali1(112, 999)]], ["Puluhan × puluhan", [kali2]], ["Pembagian bersusun", [bagi0]], ["Pembagian bersisa", [bagiSisa]], ["Soal cerita", [ceritaKB]]] },
     { nama: "Faktor, kelipatan, FPB, KPK", ikon: "FPB", level: [["Faktor", [pilihFaktor, banyakFaktor]], ["Kelipatan", [kelipatanKe, pilihKelipatan]], ["FPB", [fpbS, fpbS, ceritaFPB]], ["KPK", [kpkS, kpkS, ceritaKPK]]] },
@@ -282,6 +284,11 @@ const Soal = (() => {
     { nama: "Desimal", ikon: "0,5", level: [["Membaca gambar", [desGambar]], ["Desimal & pecahan", [pecDes, desPec]], ["Membandingkan & mengurutkan", [desBanding, desUrut]], ["Tambah & kurang", [desTK]]] },
     { nama: "Keliling & luas", ikon: "cm²", level: [["Keliling", [bangun(0)]], ["Luas", [bangun(1)]], ["Mencari sisi", [cariSisi]], ["Soal cerita", [ceritaBangun]]] },
   ];
+  TINGKAT.forEach((x, i) => { x.kelas = 4; x.lencana = ["🚀", "🏔️", "🧱", "⚙️", "🔑", "🍰", "💧", "📐"][i]; });
+  /* Kelas lain ditambahkan di BELAKANG daftar. Nomor urut materi dipakai sebagai kunci kemajuan, jadi jangan menyisipkan atau menukar urutannya. */
+  const tambahKelas = (kelas, daftar) => daftar.forEach((x) => TINGKAT.push(Object.assign(x, { kelas })));
+  const alat = { S, X, ri, pil, acak, sampai, f, fpb, kpk, pc, des, TEMPAT, Cap, NAMA, svg, titik, batang, petak, kotak, susun, caraBagi, caraKali1, banding, urutSoal, opsiAngka, oTambah, oKurang, oKali1, oKel, oLuas, oPec, buatT, buatK, untung: (p) => rng() < p,
+    nilaiTempat, bandingBulat, bulatkan, uraian, tambah, kurang, kaliDasar, bagiDasar, kaliHilang, ceritaDasar, kali1, desTK, bangun };
   function buat(t, l, g) { const G = TINGKAT[t].level[l][1]; if (g == null) g = ri(0, G.length - 1); const q = G[g](); q.g = g; return q; }
   /* Pilih soal yang belum pernah keluar. ingatan = sidik soal lama (terbaru di belakang) dan ikut diperbarui.
      Kalau semua kemungkinan sudah pernah keluar, dipakai yang paling lama tidak muncul. */
@@ -303,9 +310,9 @@ const Soal = (() => {
       if (a === ka) return { t: "Sisa pembagian", s: "Hasil baginya sudah benar. Periksa lagi sisanya." };
       if (r === kr) return { t: "Hasil bagi", s: "Sisanya sudah benar. Periksa lagi hasil baginya." };
     }
-    if (q.dekat && [10, 100, 1000].includes(Math.abs(Number(j) - Number(q.kunci)))) return { t: "Salah menyimpan/meminjam", s: `Selisihnya pas ${f(Math.abs(Number(j) - Number(q.kunci)))}. Periksa lagi saat menyimpan atau meminjam.` };
+    if (q.dekat && [10, 100, 1000, 10000].includes(Math.abs(Number(j) - Number(q.kunci)))) return { t: "Salah menyimpan/meminjam", s: `Selisihnya pas ${f(Math.abs(Number(j) - Number(q.kunci)))}. Periksa lagi saat menyimpan atau meminjam.` };
     return { t: "Salah hitung", s: q.tip };
   }
-  return { TINGKAT, buat, buatBaru, sama, diagnosa, f, pc, aturAcak: (r) => { rng = r; } };
+  return { TINGKAT, tambahKelas, alat, buat, buatBaru, sama, diagnosa, f, pc, aturAcak: (r) => { rng = r; } };
 })();
 if (typeof module !== "undefined") module.exports = Soal;
