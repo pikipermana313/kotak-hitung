@@ -1,9 +1,9 @@
-const S = require("../soal.js"); require("../kelas3.js"); require("../kelas5.js");
+const S = require("../soal.js"); require("../kelas3.js"); require("../kelas5.js"); require("../kelas6.js");
 const PILIH = process.argv[2] && process.argv[2].split(",").map(Number);
 const contohL = {}; let n = 0, eks = 0, langkahN = 0, langkahX = 0, gagal = {}; const contoh = [];
 const G = (k, q, m) => { (gagal[k + " " + m] ??= []).push(q.teks + " | " + q.kunci); };
 const polos = (h) => h.replace(/<span class="lubang"><\/span>/g, "□").replace(/<span class="pc"><span>(.*?)<\/span><span>(.*?)<\/span><\/span>/g, "($1/$2)").replace(/<span class="lubang"><\/span>/g, "□").replace(/<[^>]+>/g, "").replace(/&lt;/g, "<").replace(/&gt;/g, ">");
-const num = (s) => s.replace(/(\d+)\((\d+\/\d+)\)/g, "($1+$2)").replace(/\./g, "").replace(/,/g, ".").replace(/×/g, "*").replace(/÷/g, "/").replace(/−/g, "-");
+const num = (s) => s.replace(/ : /g, "/").replace(/(\d+)\((\d+\/\d+)\)/g, "($1+$2)").replace(/\./g, "").replace(/,/g, ".").replace(/×/g, "*").replace(/÷/g, "/").replace(/−/g, "-");
 S.TINGKAT.forEach((t, ti) => (PILIH && !PILIH.includes(t.kelas)) || t.level.forEach((l, li) => l[1].forEach((_, g) => {
   const id = `K${t.kelas} ${ti + 1}.${li + 1}.${g}`;
   for (let i = 0; i < 3000; i++) {
@@ -12,12 +12,12 @@ S.TINGKAT.forEach((t, ti) => (PILIH && !PILIH.includes(t.kelas)) || t.level.forE
     if (/undefined|NaN|null|Infinity/.test(JSON.stringify([q.teks, q.gambar || "", q.kunci, q.langkah, q.susun || "", q.salah, q.tip]))) G(id, q, "teks rusak");
     if (!S.sama(q.tipe, q.kunci, q.kunci)) G(id, q, "kunci tak dikenali");
     if (q.cek !== undefined && String(q.cek) !== q.kunci) G(id, q, "cara != kunci " + q.cek);
-    if (q.tipe === "angka" && !/^\d+$/.test(q.kunci)) G(id, q, "format");
+    if (q.tipe === "angka" && !(q.neg ? /^-?\d+$/ : /^\d+$/).test(q.kunci)) G(id, q, "format");
     if (q.tipe === "desimal" && !/^\d+(,\d{1,2})?$/.test(q.kunci)) G(id, q, "format");
     if (q.tipe === "pilih" && (q.opsi.filter((o) => o.v === q.kunci).length !== 1 || new Set(q.opsi.map((o) => o.v)).size !== q.opsi.length || q.opsi.length < 3)) G(id, q, "opsi");
     if (q.tipe === "urut" && q.kunci.split(";").slice().sort().join() !== q.opsi.map((o) => o.v).sort().join()) G(id, q, "urut");
     if (q.salah.some((s) => S.sama(q.tipe, s.j, q.kunci))) G(id, q, "salah=kunci");
-    if (q.salah.some((s) => q.tipe !== "pilih" && q.tipe !== "urut" && /-/.test(s.j))) G(id, q, "salah negatif");
+    if (q.salah.some((s) => !q.neg && q.tipe !== "pilih" && q.tipe !== "urut" && /-/.test(s.j))) G(id, q, "salah negatif");
     // hitung ulang mandiri dari teks soal
     let m;
     if (q.besar && q.satuan !== "%" && (m = p.match(/^([\d.,()\/ +−×÷]+) = \.\.\.$/)) && q.tipe !== "sisa") { eks++; const v = eval(num(m[1])), k = eval(num(q.kunci)); if (Math.abs(v - k) > 1e-9) G(id, q, "NILAI " + v); }
@@ -39,8 +39,19 @@ S.TINGKAT.forEach((t, ti) => (PILIH && !PILIH.includes(t.kelas)) || t.level.forE
     if ((m = p.match(/kecepatan (\d+) km\/jam\..* (\d+) km\?/))) { eks++; if (m[1] * q.kunci !== +m[2]) G(id, q, "NILAI t"); }
     if ((m = p.match(/panjang (\d+) cm, lebar (\d+) cm, dan tinggi (\d+) cm/))) { eks++; if (m[1] * m[2] * m[3] !== q.kunci * 1000) G(id, q, "NILAI liter"); }
     if ((m = (q.gambar || "").match(/>(\d+) cm<.*?>(\d+) cm<.*?>(\d+) cm</)) && /balok/.test(p)) { eks++; if (m[1] * m[2] * m[3] !== +q.kunci) G(id, q, "NILAI balok"); }
-    if ((m = (q.gambar || "").match(/>(\d+) cm<.*?>(\d+) cm<.*?>(\d+) cm</)) && /segitiga/.test(p)) { eks++; if (+m[1] + +m[2] + +m[3] !== +q.kunci) G(id, q, "NILAI segitiga"); }
+    if ((m = (q.gambar || "").match(/>(\d+) cm<.*?>(\d+) cm<.*?>(\d+) cm</)) && /segitiga/.test(p) && !/prisma/.test(p)) { eks++; if (+m[1] + +m[2] + +m[3] !== +q.kunci) G(id, q, "NILAI segitiga"); }
     if ((m = p.match(/\((\d+)\/(\d+)\).*\((\d+)\/(\d+)\)/)) && !q.besar && q.tipe === "pecahan") { eks++; const a = m[1] / m[2], b = m[3] / m[4], h = /tersisa|sisa/.test(p) ? a - b : a + b; if (Math.abs(h - eval(q.kunci)) > 1e-9) G(id, q, "NILAI cerita pecahan"); }
+    if ((m = p.match(/(rata-rata|median|modus) data ini\?([\d, ]+)$/))) { eks++; const v = m[2].split(", ").map(Number).sort((a, b) => a - b), c = v.length, h = m[1] === "rata-rata" ? v.reduce((a, b) => a + b) / c : m[1] === "median" ? (v[Math.floor((c - 1) / 2)] + v[Math.ceil((c - 1) / 2)]) / 2 : v.map((x) => [v.filter((y) => y === x).length, x]).sort((a, b) => b[0] - a[0])[0][1]; if (h !== +q.kunci) G(id, q, "NILAI data " + m[1]); }
+    if ((m = p.match(/Rata-rata nilai (\d) .* adalah (\d+)\. .* menjadi (\d+)\./))) { eks++; if ((m[1] * m[2] + +q.kunci) / (+m[1] + 1) !== +m[3]) G(id, q, "NILAI rata hilang"); }
+    if (/Berapa volume (prisma|tabung|limas|kerucut|kubus)/.test(p) && q.gambar && t.kelas > 4) { eks++; const w = p.match(/volume (\w+)/)[1], n = [...q.gambar.matchAll(/>(?:[rt] = )?(\d+) (?:cm|dm|m)</g)].map((x) => +x[1]), pi = /3,14/.test(q.ket) ? 3.14 : 22 / 7, h = w === "prisma" ? n[0] * n[1] * n[2] / 2 : w === "tabung" ? pi * n[0] ** 2 * n[1] : w === "limas" ? n[0] * n[1] * n[2] / 3 : w === "kerucut" ? pi * n[0] ** 2 * n[1] / 3 : n[0] ** 3; if (!(Math.abs(h - q.kunci) < .001)) G(id, q, "NILAI volume " + h); }
+    const U = { km: 100000, m: 100 };
+    if ((m = p.match(/berskala 1 : ([\d.]+), jarak dua tempat (\d+) cm\. Berapa (k?m)/))) { eks++; if (num(m[1]) * m[2] !== q.kunci * U[m[3]]) G(id, q, "NILAI skala 1"); }
+    if ((m = p.match(/sebenarnya dua tempat (\d+) (k?m)\. .* 1 : ([\d.]+)\?/))) { eks++; if (m[1] * U[m[2]] !== q.kunci * num(m[3])) G(id, q, "NILAI skala 2"); }
+    if ((m = p.match(/(?:peta|denah) (\d+) cm\. Jarak sebenarnya (\d+) (k?m)\./))) { eks++; if (m[2] * U[m[3]] !== q.kunci * m[1]) G(id, q, "NILAI skala 3"); }
+    if ((m = p.match(/adalah (\d+) : (\d+)\. (Jumlah|Selisih) .* (\d+)\. Berapa/))) { eks++; const [a, b, t] = [+m[1], +m[2], +m[4]], s = m[3] === "Jumlah" ? a + b : Math.abs(a - b); if (![a, b].some((x) => x * t / s === +q.kunci)) G(id, q, "NILAI perbandingan"); }
+    if ((m = p.match(/sederhana dari (\d+) : (\d+)/))) { eks++; if (q.opsi.filter((o) => { const [a, b] = o.v.split(" : "); return a * m[2] === b * m[1]; }).map((o) => o.v).join() !== q.kunci) G(id, q, "NILAI sederhana"); }
+    if (q.ket && /π/.test(q.ket) && t.nama === "Lingkaran" && (m = (q.gambar || p).match(/(\d+) c?m/))) { eks++; const pi = /3,14/.test(q.ket) ? 3.14 : 22 / 7, dm = q.gambar ? /M14 75/.test(q.gambar) : /diameter/.test(p), R = dm ? m[1] / 2 : +m[1], pt = p.match(/berputar (\d+) kali/); const h = /²/.test(q.satuan) ? pi * R * R : 2 * pi * R * (pt ? pt[1] : 1); if (Math.abs(h - eval(num(q.tipe === "desimal" ? q.kunci : String(q.kunci)))) > .001) G(id, q, "NILAI lingkaran " + h); }
+    if (q.neg && (m = p.match(/lemari es (−?\d+)°C\. Suhunya (naik|turun) (\d+)/))) { eks++; if (+num(m[1]) + (m[2] === "naik" ? 1 : -1) * m[3] !== +q.kunci) G(id, q, "NILAI suhu"); }
     for (const L of q.langkah) for (const [, a, b] of polos(L).matchAll(/(?<![\d.,])(?<!(?:dari|simpanan|[×÷+−]) )([(\d][\d.,()\/ +−×÷]*?) = (?=[\d(])([\d.,()\/]+(?: [+−×÷] [\d.,()\/]+)*)/g)) { langkahN++; let x, y; const n2 = (t) => eval(num(t.replace(/[.,]+$/, "").replace(/\((\d+)\/(\d+)\)(?=\d)/g, "($1/$2)*"))); try { x = n2(a); y = n2(b); } catch { langkahX++; continue; } if (Math.abs(x - y) > 1e-9 && !(/^\d+ ÷ \d+$/.test(a) && Math.floor(x) === y)) (contohL[id] ??= a + " = " + b, G(id, q, "LANGKAH")); }
     if (q.salah.some((s) => /\.\d/.test(s.j) && q.tipe !== "urut")) G(id, q, "salah pecahan tak wajar");
   }

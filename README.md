@@ -1,6 +1,6 @@
 # Kotak Hitung
 
-Latihan matematika SD kelas 3, 4, dan 5, dengan pembahasan langkah demi langkah.
+Latihan matematika SD kelas 3 sampai 6, dengan pembahasan langkah demi langkah.
 Berjalan tanpa server dan bisa dipakai tanpa internet. Kemajuan hanya tersimpan di perangkat yang dipakai.
 
 Pasang di Android: buka alamatnya di Chrome, ketuk ⋮, lalu "Tambahkan ke layar utama".

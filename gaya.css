@@ -79,3 +79,5 @@ html, body { overscroll-behavior-y: contain; }
 .kls { display: flex; align-items: center; gap: 8px; } .kls span { font-weight: 800; margin-right: 4px; } .kls button { flex: 1; max-width: 88px; min-height: 48px; background: var(--putih); border: 2px solid var(--garis); border-radius: 12px; font-size: 20px; font-weight: 800; } .kls button.on { background: var(--biru); border-color: var(--biru); color: #fff; }
 .gb { width: 100%; } .gbr .atap { fill: #FFE9AE; } .gbr .sisi { fill: #F0B93B; }
 .peraga { grid-template-columns: minmax(0, 1fr); } .peraga > table, .peraga > pre { justify-self: center; } .peraga > .tempat { max-width: 100%; } .tempat th { padding: 6px 4px; line-height: 1.25; font-size: 13.5px; } .tempat td { padding: 6px 4px; }
+.gbr path.tepi:not(.isi) { fill: none; } .gbr .panah { fill: none; stroke: var(--merah); stroke-width: 2.5; stroke-linecap: round; } .gbr .putus { fill: none; stroke: var(--tinta2); stroke-width: 1.8; stroke-dasharray: 5 4; }
+body:has(.soal .gbr) .papan button { min-height: 46px; } .soal:has(.gbr) { gap: 8px; } .soal:has(.gbr) .teks { font-size: 18.5px; line-height: 1.4; }

@@ -1,7 +1,7 @@
 /* Tampilan dan alur. Semua data tersimpan di perangkat (localStorage), tanpa server. */
 "use strict";
 (() => {
-  const VERSI = 5;   // harus sama dengan angka VERSI di sw.js
+  const VERSI = 6;   // harus sama dengan angka VERSI di sw.js
   const T = Soal.TINGKAT, PER_LEVEL = 10, KUNCI = "kotak-hitung-v1", app = document.getElementById("app");
   const WARNA = ["#23408E", "#B3372F", "#177A4E", "#7A3E9D", "#B0560A", "#0B7285", "#A62A6B", "#4B5D16"];
   const KELAS = [...new Set(T.map((x) => x.kelas))].sort(), daftarT = (k) => T.map((_, i) => i).filter((i) => T[i].kelas === k), warna = (t) => WARNA[daftarT(T[t].kelas).indexOf(t) % WARNA.length];
@@ -105,8 +105,8 @@
   }
   function soalBaru(g) { const [t, l] = pecah(M.k); return Soal.buatBaru(t, l, g, D.ingat[M.k] = D.ingat[M.k] || []); }
   function siap() { M.fase = "soal"; M.tip = false; M.f = 0; M.v = ["", ""]; M.pil = null; M.urut = []; M.mulai = Date.now(); }
-  const jawaban = () => { const q = M.q, [a, b] = M.v; if (q.tipe === "pilih") return M.pil; if (q.tipe === "urut") return M.urut.length === q.opsi.length ? M.urut.map((i) => q.opsi[i].v).join(";") : null; if (q.tipe === "sisa") return a && b ? `${a}|${b}` : null; if (q.tipe === "pecahan") return a && b ? `${a}/${b}` : null; return a && !a.endsWith(",") ? a : null; };
-  const ribu = (s) => { const [u, k] = s.split(","); return u.replace(/\B(?=(\d{3})+(?!\d))/g, ".") + (k == null ? "" : "," + k); };
+  const jawaban = () => { const q = M.q, [a, b] = M.v; if (q.tipe === "pilih") return M.pil; if (q.tipe === "urut") return M.urut.length === q.opsi.length ? M.urut.map((i) => q.opsi[i].v).join(";") : null; if (q.tipe === "sisa") return a && b ? `${a}|${b}` : null; if (q.tipe === "pecahan") return a && b ? `${a}/${b}` : null; return a && a !== "-" && !a.endsWith(",") ? a : null; };
+  const ribu = (s) => { const [u, k] = s.split(","); return u.replace("-", "−").replace(/\B(?=(\d{3})+(?!\d))/g, ".") + (k == null ? "" : "," + k); };
   function jawabHtml(q, j) {
     if (q.tipe === "pilih") return q.opsi.find((o) => o.v === j).h;
     if (q.tipe === "urut") return j.split(";").join("; ");
@@ -127,7 +127,7 @@
     if (q.tipe === "pilih") return J("penuh");
     if (q.tipe === "urut") return `<button data-a="ulang" class="fn" style="grid-column:span 2">Ulangi</button>${J()}`;
     const n = (...x) => x.map((i) => b(i, "angka")).join(""), dua = q.tipe === "sisa" || q.tipe === "pecahan";
-    const sel = q.tipe === "desimal" ? b(",", "angka", "tinggi") : dua ? '<button data-a="pindah" class="fn tinggi">Pindah kotak</button>' : '<button data-a="kosong" class="fn tinggi">Hapus semua</button>';
+    const sel = q.neg ? '<button data-a="tanda" class="tinggi" aria-label="Pasang atau lepas tanda minus">±</button>' : q.tipe === "desimal" ? b(",", "angka", "tinggi") : dua ? '<button data-a="pindah" class="fn tinggi">Pindah kotak</button>' : '<button data-a="kosong" class="fn tinggi">Hapus semua</button>';
     return n(7, 8, 9) + '<button data-a="hapus" class="fn" aria-label="Hapus satu angka" style="font-size:22px">⌫</button>' + n(4, 5, 6) + sel + n(1, 2, 3) + `<button data-a="angka" data-v="0" style="grid-column:span 2">0</button>` + J();
   }
   function gLatihan() {
@@ -260,7 +260,8 @@
     kelas: (v) => { D.kelas = +v; if (document.getElementById("nama")) return app.querySelectorAll("[data-a=kelas]").forEach((b) => { const ya = +b.dataset.v === D.kelas; b.classList.toggle("on", ya); b.setAttribute("aria-pressed", ya); }); simpan(); const y = scrollY; tampil(); scrollTo(0, y); },
     suara: () => { D.suara = !D.suara; simpan(); hBeranda(); bunyi(BENAR); },
     fokus: (v) => { M.f = +v; segar(); }, pindah: () => { M.f = 1 - M.f; segar(); },
-    angka: (v) => { let x = M.v[M.f]; if (v === ",") { if (x.includes(",")) return; x = (x || "0") + ","; } else { if (x.replace(",", "").length >= 6) return; x = (x === "0" ? "" : x) + v; } M.v[M.f] = x; segar(); },
+    angka: (v) => { let x = M.v[M.f]; if (v === ",") { if (x.includes(",")) return; x = (x || "0") + ","; } else { if (x.replace(/[,-]/g, "").length >= 6) return; x = (x === "0" ? "" : x === "-0" ? "-" : x) + v; } M.v[M.f] = x; segar(); },
+    tanda: () => { const x = M.v[M.f]; M.v[M.f] = x.startsWith("-") ? x.slice(1) : "-" + x; segar(); },
     hapus: () => { M.v[M.f] = M.v[M.f].slice(0, -1); segar(); }, kosong: () => { M.v[M.f] = ""; segar(); },
     pilih: (v) => { M.pil = v; segar(); }, ambil: (v) => { M.urut.push(+v); segar(); }, ulang: () => { M.urut = []; segar(); },
     tip: () => { M.tip = true; gLatihan(); }, jawab,
@@ -274,6 +275,7 @@
     const q = M.q, ketik = q.tipe !== "pilih" && q.tipe !== "urut";
     if (e.key === "Enter") { if (document.activeElement.dataset.a && !["angka", "fokus", "jawab", "pilih"].includes(document.activeElement.dataset.a)) return; e.preventDefault(); jawab(); }
     else if (ketik && /^\d$/.test(e.key)) AKSI.angka(e.key);
+    else if (q.neg && e.key === "-") AKSI.tanda();
     else if (q.tipe === "desimal" && /^[.,]$/.test(e.key)) AKSI.angka(",");
     else if (ketik && e.key === "Backspace") AKSI.hapus();
   });

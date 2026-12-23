@@ -1,4 +1,4 @@
-/* Mesin soal: alat bersama dan materi kelas 4 (kelas lain di kelas3.js, kelas5.js). setiap pembuat soal mengembalikan data biasa (bisa disimpan sebagai JSON).
+/* Mesin soal: alat bersama dan materi kelas 4 (kelas lain di kelas3.js, kelas5.js, kelas6.js). setiap pembuat soal mengembalikan data biasa (bisa disimpan sebagai JSON).
    { teks, besar, gambar, tipe, kunci, opsi, satuan, langkah[], susun, tip, salah:[{j,t,s}] }
    tipe: angka | desimal | sisa ("q|r") | pecahan ("n/d") | pilih | urut ("a;b;c") */
 "use strict";
@@ -107,7 +107,7 @@ const Soal = (() => {
   const S = (o) => {
     const q = Object.assign({ tipe: "angka", langkah: [], tip: "Hitung pelan-pelan, lalu periksa sekali lagi.", salah: [] }, o);
     q.kunci = String(q.kunci);
-    q.salah = q.salah.filter((x) => x && (q.tipe !== "angka" || /^\d+$/.test(x.j)) && !sama(q.tipe, x.j, q.kunci)).map((x) => ({ j: String(x.j), t: x.t, s: x.s }));
+    q.salah = q.salah.filter((x) => x && (q.tipe !== "angka" || (q.neg ? /^-?\d+$/ : /^\d+$/).test(x.j)) && !sama(q.tipe, x.j, q.kunci)).map((x) => ({ j: String(x.j), t: x.t, s: x.s }));
     return q;
   };
   const X = (j, t, s) => ({ j, t, s });
