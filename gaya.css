@@ -67,5 +67,5 @@ input { width: 100%; font: inherit; font-size: 20px; font-weight: 700; color: in
 .papan[inert] { opacity: .45; }
 /* pembaruan */
 html, body { overscroll-behavior-y: contain; }
-#tarik { position: fixed; z-index: 5; top: env(safe-area-inset-top); left: 50%; transform: translate(-50%, -80px); max-width: calc(100vw - 32px); padding: 10px 18px; background: var(--tinta); color: #fff; border-radius: 12px; font-size: 15.5px; font-weight: 700; text-align: center; transition: transform .2s; pointer-events: none; visibility: hidden; }
+#tarik { position: fixed; z-index: 5; top: env(safe-area-inset-top); left: 50%; transform: translate(-50%, -80px); width: max-content; max-width: calc(100vw - 32px); padding: 10px 18px; background: var(--tinta); color: #fff; border-radius: 12px; font-size: 15.5px; font-weight: 700; text-align: center; transition: transform .2s; pointer-events: none; visibility: hidden; }
 #tarik.tampak { transform: translate(-50%, 14px); visibility: visible; } #tarik.ditarik { transition: none; visibility: visible; }
