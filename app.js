@@ -1,7 +1,7 @@
 /* Tampilan dan alur. Semua data tersimpan di perangkat (localStorage), tanpa server. */
 "use strict";
 (() => {
-  const VERSI = 21;   // harus sama dengan angka VERSI di sw.js
+  const VERSI = 22;   // harus sama dengan angka VERSI di sw.js
   const T = Soal.TINGKAT, PER_LEVEL = 10, KUNCI = "kotak-hitung-v1", app = document.getElementById("app");
   const WARNA = ["#2F6FDE", "#D6452F", "#15895A", "#8246C9", "#C25A00", "#0A7F95", "#C72E77", "#5C7A12"];
   const KELAS = [3, 4, 5, 6], DASAR = T.findIndex((x) => x.kelas === 9), daftarT = (k) => T.map((_, i) => i).filter((i) => T[i].kelas === k), warna = (t) => WARNA[daftarT(T[t].kelas).indexOf(t) % WARNA.length];
@@ -380,7 +380,7 @@
   /* ---------- survival: 3 nyawa, musuh datang terus, tingkat naik tiap 5 jawaban benar, bos tiap 10 jawaban benar ---------- */
   const HADIAH = { nyawa: ["❤️", "Tambah nyawa", "Nyawamu bertambah 1"], perisai: ["🛡️", "Perisai", "Menahan 1 jawaban salah"], beku: ["🧊", "Bekukan waktu", "Hentikan waktu untuk 1 soal"], buang: ["🗑️", "Buang soal", "Ganti soal yang terlalu sulit"] };
   const tkSurv = (S) => Math.min(PUNCAK, 1 + Math.floor(S.b / 5));
-  const materiSurv = (kelas) => T[DASAR].level.map((_, l) => l).filter((l) => T[DASAR].level[l][3].kelas <= kelas);   // pecahan dan bilangan negatif menunggu kelasnya
+  const materiSurv = (kelas) => T[DASAR].level.map((_, l) => l).filter((l) => T[DASAR].level[l][3].kelas <= kelas && kelas <= T[DASAR].level[l][3].maks);   // pecahan dan bilangan negatif menunggu kelasnya
   function waktuSoal(q, S) { const kata = q.teks.replace(/<[^>]+>/g, " ").trim().split(/\s+/).length, d = Math.max(25, q.waktu || Math.min(110, 16 + kata * .6 + q.langkah.length * 5 + (q.gambar ? 6 : 0))) * (D.kelas === 3 ? 1.2 : 1); return Math.round(d * Math.max(.6, 1 - .06 * (S.gel - 1))); }
   function hSurvival() {
     const S = D.surv && D.surv.kelas === D.kelas ? D.surv : null, r = D.rekorS[D.kelas];
@@ -395,7 +395,7 @@
   }
   function soalSurv(ganti) {
     const S = M.surv; if (ganti) S.q = null;
-    if (!S.q) { const tk = tkSurv(S), L = materiSurv(S.kelas).filter((l) => T[DASAR].level[l][3].mulai <= tk), lama = S.k ? pecah(S.k) : []; let l; do l = acakDari(L); while (lama[0] === DASAR && l === lama[1]); const k = dgnTk(DASAR, l, Math.min(tk, T[DASAR].level[l][3].batas[S.kelas] || PUNCAK)); S.k = k; S.q = Soal.buatTingkat(DASAR, l, null, D.ingat[k] = D.ingat[k] || [], tkDari(k)); S.total = S.sisa = waktuSoal(S.q, S); S.baru = S.hp === S.hpm && !ganti; }
+    if (!S.q) { const tk = tkSurv(S), L = materiSurv(S.kelas).filter((l) => T[DASAR].level[l][3].mulai <= tk), lama = S.k ? pecah(S.k) : []; let l; do l = acakDari(L); while (lama[0] === DASAR && l === lama[1]); const k = dgnTk(DASAR, l, (T[DASAR].level[l][3].boleh[S.kelas] || TINGKATAN).filter((x) => x <= tk).pop()); S.k = k; S.q = Soal.buatTingkat(DASAR, l, null, D.ingat[k] = D.ingat[k] || [], tkDari(k)); S.total = S.sisa = waktuSoal(S.q, S); S.baru = S.hp === S.hpm && !ganti; }
     M.k = S.k; M.q = S.q; M.beku = false; siap(); simpan(); gSurv(); jalanWaktu();
   }
   function jalanWaktu() {
