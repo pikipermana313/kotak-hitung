@@ -1,7 +1,7 @@
 /* Tampilan dan alur. Semua data tersimpan di perangkat (localStorage), tanpa server. */
 "use strict";
 (() => {
-  const VERSI = 7;   // harus sama dengan angka VERSI di sw.js
+  const VERSI = 8;   // harus sama dengan angka VERSI di sw.js
   const T = Soal.TINGKAT, PER_LEVEL = 10, KUNCI = "kotak-hitung-v1", app = document.getElementById("app");
   const WARNA = ["#2F6FDE", "#D6452F", "#15895A", "#8246C9", "#C25A00", "#0A7F95", "#C72E77", "#5C7A12"];
   const KELAS = [...new Set(T.map((x) => x.kelas))].sort(), daftarT = (k) => T.map((_, i) => i).filter((i) => T[i].kelas === k), warna = (t) => WARNA[daftarT(T[t].kelas).indexOf(t) % WARNA.length];
@@ -384,33 +384,41 @@
 
   /* ---------- pembaruan: otomatis saat dibuka, atau dengan menarik layar ke bawah ---------- */
   const info = document.getElementById("tarik"), SW = location.protocol !== "file:" && navigator.serviceWorker, BATAS = 70;
-  let menunggu = false, memeriksa = false, cekPada = Date.now(), infoTimer = 0;
+  let menunggu = false, memeriksa = false, diminta = false, cekPada = Date.now(), infoTimer = 0;
   const kabar = (t, lama) => { clearTimeout(infoTimer); info.textContent = t; info.className = "tampak"; info.style.transform = ""; if (lama) infoTimer = setTimeout(() => { info.className = ""; }, lama); };
   const sibuk = () => !!M || !!document.getElementById("nama");   // sedang mengerjakan soal atau mengetik nama
-  function muatUlang() { menunggu = false; try { sessionStorage.setItem("baru", "1"); } catch (e) { /* abaikan */ } location.reload(); }
+  const bolehTarik = () => !(M && M.cepat && M.fase !== "hasil");   // hanya Hitung cepat yang tidak boleh terputus; halaman lain sudah tersimpan
+  function muatUlang() {
+    menunggu = diminta = false; if (M && M.ujian && M.fase === "soal" && D.ujian) simpanUjian(false);
+    const n = document.getElementById("nama"); try { if (n) sessionStorage.setItem("nama", n.value); sessionStorage.setItem("baru", "1"); } catch (e) { /* abaikan */ }
+    location.reload();
+  }
   async function cekVersi() {
     if (memeriksa) return;
-    memeriksa = true; cekPada = Date.now(); kabar("Memeriksa pembaruan…");
+    memeriksa = diminta = true; cekPada = Date.now(); let ambil = false; kabar("Memeriksa pembaruan…");
     try {
       const reg = SW && await SW.getRegistration();
       if (!reg) return kabar("Pembaruan tidak tersedia di browser ini.", 3000);
       if (!navigator.onLine) return kabar("Tidak ada internet. Aplikasi tetap bisa dipakai.", 3000);
       await reg.update();
       const w = reg.installing || reg.waiting;
-      if (!w) return menunggu ? muatUlang() : kabar("Sudah versi terbaru ✓", 2000);
-      kabar("Mengambil versi baru…", 30000);   // selesai: controllerchange memuat ulang halaman
-      w.addEventListener("statechange", () => { if (w.state === "redundant") kabar("Gagal mengambil versi baru. Coba lagi nanti.", 3000); });
-    } catch (e) { kabar("Gagal memeriksa. Coba lagi saat internet lancar.", 3000); } finally { memeriksa = false; }
+      if (!w) {   // halaman ini bisa saja masih versi lama walaupun versi baru sudah tersimpan
+        if (menunggu || !(await caches.has(`kotak-hitung-${VERSI}`))) return muatUlang();
+        return kabar(`Sudah versi terbaru (versi ${VERSI}) ✓`, 2500);
+      }
+      ambil = true; kabar("Mengambil versi baru…", 30000);   // selesai: controllerchange memuat ulang halaman
+      w.addEventListener("statechange", () => { if (w.state === "activated") muatUlang(); if (w.state === "redundant") { diminta = false; kabar("Gagal mengambil versi baru. Coba lagi nanti.", 3000); } });
+    } catch (e) { kabar("Gagal memeriksa. Coba lagi saat internet lancar.", 3000); } finally { memeriksa = false; diminta = ambil; }
   }
   if (SW) {
     let pernah = !!SW.controller;   // pemasangan pertama tidak perlu memuat ulang
-    SW.addEventListener("controllerchange", () => { if (!pernah) { pernah = true; return; } if (sibuk()) menunggu = true; else muatUlang(); });
+    SW.addEventListener("controllerchange", () => { if (!pernah) { pernah = true; return; } if (sibuk() && !diminta) menunggu = true; else muatUlang(); });
     SW.register("sw.js").then((r) => r.active && r.update()).catch(() => { /* tanpa mode offline */ });
     document.addEventListener("visibilitychange", () => { if (document.hidden || Date.now() - cekPada < 300000) return; cekPada = Date.now(); SW.getRegistration().then((r) => r && r.update()).catch(() => { /* sedang offline */ }); });
   }
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
   let tarik = null;
-  addEventListener("touchstart", (e) => { tarik = e.touches.length === 1 && scrollY <= 0 && !sibuk() && !memeriksa ? { x: e.touches[0].clientX, y: e.touches[0].clientY, d: 0 } : null; }, { passive: true });
+  addEventListener("touchstart", (e) => { tarik = e.touches.length === 1 && scrollY <= 0 && bolehTarik() && !memeriksa ? { x: e.touches[0].clientX, y: e.touches[0].clientY, d: 0 } : null; }, { passive: true });
   addEventListener("touchmove", (e) => {
     if (!tarik) return;
     const dx = Math.abs(e.touches[0].clientX - tarik.x), dy = e.touches[0].clientY - tarik.y;
@@ -422,7 +430,7 @@
   }, { passive: true });
   const lepas = (e) => { if (!tarik) return; const d = tarik.d; tarik = null; info.style.transform = ""; if (e.type === "touchend" && d >= BATAS) cekVersi(); else if (d) info.className = ""; };
   addEventListener("touchend", lepas); addEventListener("touchcancel", lepas);
-  try { if (sessionStorage.getItem("baru")) { sessionStorage.removeItem("baru"); kabar("Aplikasi sudah diperbarui ✓", 3000); } } catch (e) { /* abaikan */ }
+  try { if (sessionStorage.getItem("baru")) { sessionStorage.removeItem("baru"); kabar(`Aplikasi sudah diperbarui ke versi ${VERSI} ✓`, 3500); } } catch (e) { /* abaikan */ }
 
   /* ---------- rute & tombol ---------- */
   function tampil() {
@@ -477,4 +485,5 @@
   });
   addEventListener("hashchange", tampil);
   tampil();
+  try { const n = document.getElementById("nama"), s = sessionStorage.getItem("nama"); sessionStorage.removeItem("nama"); if (n && s) n.value = s; } catch (e) { /* abaikan */ }
 })();

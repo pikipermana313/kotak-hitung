@@ -14,3 +14,5 @@ Isi berkas: `soal.js` + `kelas3/5/6.js` (pembuat soal), `tingkat.js` (soal Sedan
 Urutan materi dan level tidak boleh diubah, karena kemajuan disimpan memakai nomor urutnya. Materi baru ditambahkan di akhir.
 
 Uji soal setelah mengubah pembuat soal: `node uji/uji-soal.js [kelas] [tingkat]` dan `node uji/uji-ulang.js [kelas] [tingkat]`.
+
+Sebelum mengunggah: `node uji/uji-versi.js` (memastikan nomor versi sudah naik, supaya HP mendapat versi baru saat layar ditarik ke bawah).
