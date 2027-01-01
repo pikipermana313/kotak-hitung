@@ -1,7 +1,7 @@
 /* Tampilan dan alur. Semua data tersimpan di perangkat (localStorage), tanpa server. */
 "use strict";
 (() => {
-  const VERSI = 13;   // harus sama dengan angka VERSI di sw.js
+  const VERSI = 14;   // harus sama dengan angka VERSI di sw.js
   const T = Soal.TINGKAT, PER_LEVEL = 10, KUNCI = "kotak-hitung-v1", app = document.getElementById("app");
   const WARNA = ["#2F6FDE", "#D6452F", "#15895A", "#8246C9", "#C25A00", "#0A7F95", "#C72E77", "#5C7A12"];
   const KELAS = [...new Set(T.map((x) => x.kelas))].sort(), daftarT = (k) => T.map((_, i) => i).filter((i) => T[i].kelas === k), warna = (t) => WARNA[daftarT(T[t].kelas).indexOf(t) % WARNA.length];
@@ -532,8 +532,11 @@
   try { if (sessionStorage.getItem("baru")) { sessionStorage.removeItem("baru"); kabar(`Aplikasi sudah diperbarui ke versi ${VERSI} ✓`, 3500); } } catch (e) { /* abaikan */ }
 
   /* ---------- rute & tombol ---------- */
+  /* Latihan materi selalu mulai dari soal 1 saat dimasuki lagi. Hanya memuat ulang halaman yang sama yang melanjutkan. */
+  function lupakan(kecuali) { let ada = false; for (const k in D.jalan) if (k !== kecuali) { delete D.jalan[k]; ada = true; } if (ada) simpan(); }
   function tampil() {
     buka = "";
+    lupakan(M ? "" : location.hash.split("/")[2]);
     clearTimeout(tunda); clearInterval(detak); if (M && M.ujian && M.fase === "soal" && D.ujian) simpanUjian(false); if (M && M.surv) simpan(); if (menunggu) return muatUlang(); M = null; suasana(); app.className = ""; scrollTo(0, 0);
     const [, h, a] = location.hash.split("/");
     if (!D.nama) return hSalam();
