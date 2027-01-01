@@ -1,6 +1,6 @@
 // node uji/uji-ulang.js [kelas] [tingkat]. Mainkan tiap level 8 putaran x 12 soal; hitung soal yang sama dengan putaran tepat sebelumnya.
 const S = require("../soal.js"), K = +process.argv[2] || 0, id = (q) => q.teks + q.kunci + (q.gambar || "");
-for (const k of [3, 5, 6]) require(`../kelas${k}.js`); require("../tingkat.js"); require("../variasi.js"); const TK = +process.argv[3] || 1;
+for (const k of [3, 5, 6]) require(`../kelas${k}.js`); require("../tingkat.js"); require("../variasi.js"); require("../dasar.js"); const TK = +process.argv[3] || 1;
 let buruk = 0, lama = 0, tot = 0;
 S.TINGKAT.forEach((t, ti) => (!K || t.kelas === K) && t.level.forEach((l, li) => {
   let n = 0, dl = 0, jarak = Infinity, v = new Set(); for (let i = 0; i < 4000; i++) v.add(id(S.buat(ti, li, null, TK)));

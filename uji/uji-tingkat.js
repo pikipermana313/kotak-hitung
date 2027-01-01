@@ -1,6 +1,6 @@
 /* node uji/uji-tingkat.js [kelas]. Memeriksa 10 tingkat: bobot soal harus naik, soal tidak cepat berulang, dan kunci diterima. */
 const S = require("../soal.js"), K = +process.argv[2] || 0, id = (q) => q.teks + q.kunci + (q.gambar || "");
-for (const k of [3, 5, 6]) require(`../kelas${k}.js`); require("../tingkat.js"); require("../variasi.js");
+for (const k of [3, 5, 6]) require(`../kelas${k}.js`); require("../tingkat.js"); require("../variasi.js"); require("../dasar.js");
 let turun = 0, ulang = 0, lambat = 0, n = 0, salah = 0; const R = [];
 S.TINGKAT.forEach((t, ti) => (!K || t.kelas === K) && t.level.forEach((l, li) => {
   const rata = []; 

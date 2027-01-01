@@ -1,10 +1,10 @@
 /* Tampilan dan alur. Semua data tersimpan di perangkat (localStorage), tanpa server. */
 "use strict";
 (() => {
-  const VERSI = 20;   // harus sama dengan angka VERSI di sw.js
+  const VERSI = 21;   // harus sama dengan angka VERSI di sw.js
   const T = Soal.TINGKAT, PER_LEVEL = 10, KUNCI = "kotak-hitung-v1", app = document.getElementById("app");
   const WARNA = ["#2F6FDE", "#D6452F", "#15895A", "#8246C9", "#C25A00", "#0A7F95", "#C72E77", "#5C7A12"];
-  const KELAS = [...new Set(T.map((x) => x.kelas))].sort(), daftarT = (k) => T.map((_, i) => i).filter((i) => T[i].kelas === k), warna = (t) => WARNA[daftarT(T[t].kelas).indexOf(t) % WARNA.length];
+  const KELAS = [3, 4, 5, 6], DASAR = T.findIndex((x) => x.kelas === 9), daftarT = (k) => T.map((_, i) => i).filter((i) => T[i].kelas === k), warna = (t) => WARNA[daftarT(T[t].kelas).indexOf(t) % WARNA.length];
   const AVA = ["🦊", "🐯", "🐼", "🦖", "🐙", "🦉"];
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const awal = () => ({ nama: "", ava: AVA[0], suara: true, bintang: {}, stat: {}, label: {}, hari: {}, salah: [], jalan: {}, ingat: {}, capai: null, perbaiki: {}, sempurna: {}, akhir: {}, nilai: {}, ujian: null, riwayat: {}, rekor: {}, surv: null, tanpaWaktu: false, rekorS: {}, bos: 0, skema: 2, cepat: { op: "kali", tk: 1 }, tema: "dunia", kelas: 4, id: 1 });
@@ -40,7 +40,7 @@
      namaMonster = (k) => { const n = Dunia.DATA[dunia(kelasDari(k))].monster; return n[nomorMonster(k) % n.length]; };
   const tamat = (t) => T[t].level.every((_, l) => D.bintang[`${t}-${l}`]);
   const berikut = (k) => { const [t, l] = pecah(k), tk = tkDari(k), d = daftarT(T[t].kelas), n = d[d.indexOf(t) + 1], x = l + 1 < T[t].level.length ? [t, l + 1] : n == null ? null : [n, 0]; return x && dgnTk(...x, terbuka(...x, tk) ? tk : 1); };
-  const kelasDari = (k) => T[pecah(k)[0]].kelas, pilKelas = () => `<div class="kls" role="group" aria-label="Pilih kelas">${KELAS.map((k) => `<button type="button" data-a="kelas" data-v="${k}" class="${k === D.kelas ? "on" : ""}" aria-pressed="${k === D.kelas}"><small>Kelas</small><b>${k}</b></button>`).join("")}</div>`;
+  const kelasDari = (k) => pecah(k)[0] === DASAR ? D.kelas : T[pecah(k)[0]].kelas, pilKelas = () => `<div class="kls" role="group" aria-label="Pilih kelas">${KELAS.map((k) => `<button type="button" data-a="kelas" data-v="${k}" class="${k === D.kelas ? "on" : ""}" aria-pressed="${k === D.kelas}"><small>Kelas</small><b>${k}</b></button>`).join("")}</div>`;
   const suasana = () => { document.body.dataset.dunia = dunia(); const m = document.querySelector("meta[name=theme-color]"); if (m) m.content = Dunia.DATA[dunia()].warna; };
   const TEMA = { 3: "Hutan", 4: "Laut", 5: "Dino", 6: "Planet", bola: "Bola", arena: "Arena" };
   /* Di beranda, pilihan kelas dan tema tertutup dulu. Mengetuk salah satunya membuka isinya, dan memilih menutupnya lagi. */
@@ -133,7 +133,7 @@
     app.innerHTML = kepala(`Pencapaian kelas ${D.kelas}`, `${SEMUA.filter(([id]) => D.capai[id]).length} dari ${SEMUA.length} didapat`, "#/") + `<h2 class="diatas">Tantangan</h2><div class="cps">${TANTANGAN.map(petak).join("")}</div><h2 class="diatas">Lencana materi</h2><div class="cps">${MATERI.map(petak).join("")}</div>`;
   }
   const kepala = (judul, sub, balik, kanan = "") => `<header class="atas"><button class="bulat" data-go="${balik}" aria-label="Kembali">←</button><div class="isi1"><p class="kecil">${sub}</p><h2>${judul}</h2></div>${kanan}</header>`;
-  const salahKelas = () => D.salah.filter((x) => kelasDari(x.k) === D.kelas);
+  const salahKelas = () => D.salah.filter((x) => (x.kls || kelasDari(x.k)) === D.kelas);
   function hTingkat(t) {
     D.kelas = T[t].kelas; simpan(); suasana();
     app.innerHTML = kepala(T[t].nama, `Kelas ${T[t].kelas}, materi ${daftarT(T[t].kelas).indexOf(t) + 1}`, "#/") + `<div class="daftar jalur">${T[t].level.map((l, i) => `<section class="kartu lv" style="--warna:${warna(t)}"><div class="lvatas">${Dunia.monster(nomorMonster(`${t}-${i}`), D.bintang[dgnTk(t, i, PUNCAK)] ? "kalah" : "biasa")}<div class="isi1"><p class="kecil">Level ${i + 1}</p><h2>${l[0]}</h2></div></div><div class="tks">${TINGKATAN.map((tk) => { const k = dgnTk(t, i, tk), n = D.bintang[k] || 0, ok = terbuka(t, i, tk); return `<button class="tkb t${Math.min(4, Math.ceil(tk / 3))} ${n ? "sudah" : ok ? "kini" : ""}" ${ok ? `data-go="#/main/${k}"` : `data-a="kunci" data-v="${tk}"`} aria-label="${l[0]}, tingkat ${tk}${ok ? n ? `, ${n} bintang, nilai ${D.nilai[k] ?? "belum ada"}` : "" : ", masih terkunci"}"><b>${ok ? tk : "🔒"}</b><small aria-hidden="true">${n ? "★".repeat(n) : ok ? "Main" : tk}</small></button>`; }).join("")}</div>${(() => { const n = TINGKATAN.filter((tk) => D.nilai[dgnTk(t, i, tk)] != null); return n.length ? `<p class="kecil">Rata-rata nilai ${Math.round(n.reduce((a, tk) => a + D.nilai[dgnTk(t, i, tk)], 0) / n.length)} dari ${n.length} tingkat</p>` : ""; })()}</section>`).join("")}</div>
@@ -228,7 +228,7 @@
     const d = Math.min(180, Math.round((Date.now() - M.mulai) / 1000)), h = D.hari[tgl()] = D.hari[tgl()] || { d: 0, b: 0, s: 0 }, s = D.stat[M.k] = D.stat[M.k] || { b: 0, s: 0 }, x = benar ? "b" : "s";
     h.d += d; h[x]++; s[x]++;
   }
-  const simpanSalah = (v) => { D.salah.unshift({ id: D.id++, k: M.k, g: M.q.g, q: M.q, j: v, t: M.dg.t, tgl: tgl() }); const lebih = salahKelas()[40]; if (lebih) D.salah = D.salah.filter((x) => x !== lebih); };
+  const simpanSalah = (v) => { D.salah.unshift({ id: D.id++, k: M.k, g: M.q.g, q: M.q, j: v, t: M.dg.t, tgl: tgl(), kls: D.kelas }); const lebih = salahKelas()[40]; if (lebih) D.salah = D.salah.filter((x) => x !== lebih); };
   function jawab() {
     if (M.fase !== "soal") return;
     if (M.ujian) return simpanUjian(true);
@@ -322,7 +322,7 @@
     clearInterval(detak); if (M && M.ujian && M.fase === "soal") simpanUjian(false);
     const U = D.ujian, d = Math.min(MENIT * 60, Math.round((Date.now() - U.mulai) / 1000)), h = D.hari[tgl()] = D.hari[tgl()] || { d: 0, b: 0, s: 0 }; let b = 0; const salah = [];
     U.soal.forEach((x) => { const ok = x.j != null && Soal.sama(x.q.tipe, x.j, x.q.kunci), s = D.stat[x.k] = D.stat[x.k] || { b: 0, s: 0 }; if (ok) { b++; s.b++; h.b++; return; } salah.push(x); if (x.j == null) return; s.s++; h.s++; const g = Soal.diagnosa(x.q, x.j); x.dg = g.s; D.label[g.t] = (D.label[g.t] || 0) + 1; D.salah.unshift({ id: D.id++, k: x.k, g: x.q.g, q: x.q, j: x.j, t: g.t, tgl: tgl() }); });
-    const buang = new Set(D.salah.filter((x) => kelasDari(x.k) === U.kelas).slice(40)); D.salah = D.salah.filter((x) => !buang.has(x));
+    const buang = new Set(D.salah.filter((x) => (x.kls || kelasDari(x.k)) === U.kelas).slice(40)); D.salah = D.salah.filter((x) => !buang.has(x));
     const n = Math.round(b / BANYAK * 100); h.d += d; D.kelas = U.kelas; suasana();
     D.riwayat[U.kelas] = [{ tgl: tgl(), tk: U.tk, n, b, m: BANYAK, d }, ...(D.riwayat[U.kelas] || [])].slice(0, 10); D.ujian = null; M = { fase: "hasil" };
     const baru = cekCapai(); simpan(); bunyi(TUNTAS); app.className = "";
@@ -380,13 +380,14 @@
   /* ---------- survival: 3 nyawa, musuh datang terus, tingkat naik tiap 5 jawaban benar, bos tiap 10 jawaban benar ---------- */
   const HADIAH = { nyawa: ["❤️", "Tambah nyawa", "Nyawamu bertambah 1"], perisai: ["🛡️", "Perisai", "Menahan 1 jawaban salah"], beku: ["🧊", "Bekukan waktu", "Hentikan waktu untuk 1 soal"], buang: ["🗑️", "Buang soal", "Ganti soal yang terlalu sulit"] };
   const tkSurv = (S) => Math.min(PUNCAK, 1 + Math.floor(S.b / 5));
-  function waktuSoal(q, S) { const kata = q.teks.replace(/<[^>]+>/g, " ").trim().split(/\s+/).length, d = Math.max(25, Math.min(110, 16 + kata * .6 + q.langkah.length * 5 + (q.gambar ? 6 : 0))) * (D.kelas === 3 ? 1.2 : 1); return Math.round(d * Math.max(.6, 1 - .06 * (S.gel - 1))); }
+  const materiSurv = (kelas) => T[DASAR].level.map((_, l) => l).filter((l) => T[DASAR].level[l][3].kelas <= kelas);   // pecahan dan bilangan negatif menunggu kelasnya
+  function waktuSoal(q, S) { const kata = q.teks.replace(/<[^>]+>/g, " ").trim().split(/\s+/).length, d = Math.max(25, q.waktu || Math.min(110, 16 + kata * .6 + q.langkah.length * 5 + (q.gambar ? 6 : 0))) * (D.kelas === 3 ? 1.2 : 1); return Math.round(d * Math.max(.6, 1 - .06 * (S.gel - 1))); }
   function hSurvival() {
     const S = D.surv && D.surv.kelas === D.kelas ? D.surv : null, r = D.rekorS[D.kelas];
     app.innerHTML = kepala("Survival", `Kelas ${D.kelas}`, "#/") + `<section class="papanatas">${Dunia.latar(dunia())}${jagoHtml()}<div class="barisan kiri2" aria-hidden="true">${Dunia.monster(4)}${Dunia.monster(12)}</div></section>
       <button class="tk saklar" role="switch" aria-checked="${!D.tanpaWaktu}" data-a="survwaktu"><span class="isi1"><b>⏱️ Batas waktu</b><span class="kecil">${D.tanpaWaktu ? "Mati: boleh berpikir selama yang kamu mau" : "Nyala: jawab sebelum waktunya habis"}</span></span><span class="sak" aria-hidden="true"></span></button>
       ${S ? `<button class="utama" data-a="survlanjut">Lanjutkan gelombang ${S.gel} (${S.nyawa} nyawa)</button><button class="biasa" data-a="survbaru">Mulai dari awal</button>` : '<button class="utama" data-a="survbaru">Mulai bertahan!</button>'}
-      <section class="kartu"><ul class="aturan"><li><span>❤️</span>Kamu punya 3 nyawa. ${D.tanpaWaktu ? "Jawaban salah" : "Salah atau kehabisan waktu"} mengurangi 1.</li><li><span>📈</span>Setiap 5 jawaban benar, soal naik satu tingkat.</li><li><span>👑</span>Setelah 10 jawaban benar, bos datang.</li><li><span>🎁</span>Kalahkan bos untuk memilih hadiah.</li></ul>${r ? `<p class="rekor tengah1">Rekor: <b>${r.skor}</b> di gelombang ${r.gel}</p>` : ""}</section>`;
+      <section class="kartu"><ul class="aturan"><li><span>🧮</span>Soalnya hitung dasar: tambah, kurang, kali, dan bagi${D.kelas > 5 ? ", lalu pecahan dan bilangan negatif" : D.kelas > 3 ? ", lalu pecahan" : ""}.</li><li><span>❤️</span>Kamu punya 3 nyawa. ${D.tanpaWaktu ? "Jawaban salah" : "Salah atau kehabisan waktu"} mengurangi 1.</li><li><span>📈</span>Setiap 5 jawaban benar, angkanya makin besar dan materinya bertambah.</li><li><span>👑</span>Setelah 10 jawaban benar, bos datang.</li><li><span>🎁</span>Kalahkan bos untuk memilih hadiah.</li></ul>${r ? `<p class="rekor tengah1">Rekor: <b>${r.skor}</b> di gelombang ${r.gel}</p>` : ""}</section>`;
   }
   function mulaiSurv(baru) {
     if (baru || !D.surv) D.surv = { kelas: D.kelas, nyawa: 3, skor: 0, b: 0, s: 0, c: 0, maks: 0, gel: 1, musuh: 1, hp: 2, hpm: 2, bos: false, n: 0, perisai: 0, beku: 0, buang: 0, hadiah: null, q: null, k: null };
@@ -394,7 +395,7 @@
   }
   function soalSurv(ganti) {
     const S = M.surv; if (ganti) S.q = null;
-    if (!S.q) { const L = daftarT(S.kelas).flatMap((t) => T[t].level.map((_, l) => [t, l])), lama = S.k ? pecah(S.k)[0] : -1; let x; do x = acakDari(L); while (x[0] === lama); const k = dgnTk(...x, tkSurv(S)); S.k = k; S.q = Soal.buatTingkat(...x, null, D.ingat[k] = D.ingat[k] || [], tkDari(k)); S.total = S.sisa = waktuSoal(S.q, S); S.baru = S.hp === S.hpm && !ganti; }
+    if (!S.q) { const tk = tkSurv(S), L = materiSurv(S.kelas).filter((l) => T[DASAR].level[l][3].mulai <= tk), lama = S.k ? pecah(S.k) : []; let l; do l = acakDari(L); while (lama[0] === DASAR && l === lama[1]); const k = dgnTk(DASAR, l, Math.min(tk, T[DASAR].level[l][3].batas[S.kelas] || PUNCAK)); S.k = k; S.q = Soal.buatTingkat(DASAR, l, null, D.ingat[k] = D.ingat[k] || [], tkDari(k)); S.total = S.sisa = waktuSoal(S.q, S); S.baru = S.hp === S.hpm && !ganti; }
     M.k = S.k; M.q = S.q; M.beku = false; siap(); simpan(); gSurv(); jalanWaktu();
   }
   function jalanWaktu() {
@@ -482,11 +483,12 @@
     const H = Object.values(D.hari), jum = (k) => H.reduce((a, x) => a + x[k], 0), b = jum("b"), s = jum("s"), mnt = (d) => d < 60 ? (d ? "<1" : "0") : String(Math.round(d / 60));
     const tuj = Array.from({ length: 7 }, (_, i) => { const d = new Date(); d.setDate(d.getDate() - 6 + i); return { n: ["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"][d.getDay()], d: (D.hari[tgl(d)] || { d: 0 }).d }; }), mk = Math.max(60, ...tuj.map((x) => x.d));
     const lb = Object.entries(D.label).sort((x, y) => y[1] - x[1]).slice(0, 6);
+    const ds = Object.keys(D.stat).filter((k) => pecah(k)[0] === DASAR).map((k) => D.stat[k]), dB = ds.reduce((a, y) => a + y.b, 0), dn = ds.reduce((a, y) => a + y.b + y.s, 0);
     const mat = daftarT(D.kelas).map((i) => { const x = T[i], z = x.level.flatMap((_, l) => TINGKATAN.map((tk) => D.stat[dgnTk(i, l, tk)])).filter(Boolean), B = z.reduce((a, y) => a + y.b, 0), n = z.reduce((a, y) => a + y.b + y.s, 0); return `<div class="brs"><span>${x.nama}<br><span class="kecil">${x.level.reduce((a, _, l) => a + TINGKATAN.filter((tk) => D.bintang[dgnTk(i, l, tk)]).length, 0)} dari ${x.level.length * PUNCAK} tingkat selesai</span></span><b>${n ? `${Math.round(B / n * 100)}% benar` : "Belum"}</b></div>`; }).join("");
     app.innerHTML = kepala(`Perkembangan ${esc(D.nama)}`, "Halaman kakak", "#/") + `<p class="diatas">Tiga bagian pertama menggabungkan semua kelas.</p><section class="kartu angka3"><div><b>${b + s}</b><span class="kecil">soal dijawab</span></div><div><b>${b + s ? Math.round(b / (b + s) * 100) + "%" : "–"}</b><span class="kecil">benar</span></div><div><b>${mnt(jum("d"))}</b><span class="kecil">menit latihan</span></div></section>
       <section class="kartu"><h2>Menit latihan 7 hari terakhir</h2><div class="hari">${tuj.map((x) => `<div><b>${mnt(x.d)}</b><i style="height:${Math.round(x.d / mk * 74)}px"></i>${x.n}</div>`).join("")}</div></section>
       <section class="kartu"><h2>Kesalahan yang sering muncul</h2>${lb.length ? lb.map(([k, n]) => `<div class="brs"><span>${esc(k)}</span><b>${n} kali</b></div>`).join("") : '<p class="kecil">Belum ada kesalahan yang tercatat.</p>'}</section>
-      <section class="kartu"><h2>Per materi</h2><div style="margin:10px 0">${pilKelas()}</div>${mat}</section>
+      <section class="kartu"><h2>Per materi</h2><div style="margin:10px 0">${pilKelas()}</div>${mat}<div class="brs"><span>Hitung dasar<br><span class="kecil">Mode Survival, semua kelas</span></span><b>${dn ? `${Math.round(dB / dn * 100)}% benar` : "Belum"}</b></div></section>
       <section class="kartu cad"><h2>Cadangan kemajuan</h2><p class="kecil">Kemajuan hanya tersimpan di HP ini. Buat cadangan sesekali supaya tidak hilang saat ganti HP.</p><button class="utama" data-a="kirim">Kirim cadangan</button><button class="biasa" data-a="unduh">Simpan di HP ini</button><label class="biasa berkas">Pulihkan dari berkas<input type="file" id="berkas" accept=".txt,.json,text/plain,application/json"></label><div id="pulih" role="status"></div>${adaSebelum() ? '<button class="tautan" data-a="urungkan">Batalkan pemulihan terakhir</button>' : ""}</section>
       <button class="biasa" data-go="#/salam">Ganti nama atau gambar</button><button class="biasa bahaya" data-a="reset">Hapus kemajuan semua kelas</button><p class="diatas" style="text-align:center">Versi ${VERSI}. Tarik layar ke bawah untuk memeriksa pembaruan.</p>`;
   }
@@ -550,8 +552,8 @@
     clearTimeout(tunda); clearInterval(detak); if (M && M.ujian && M.fase === "soal" && D.ujian) simpanUjian(false); if (M && M.surv) simpan(); if (menunggu) return muatUlang(); M = null; suasana(); app.className = ""; scrollTo(0, 0);
     const [, h, a] = location.hash.split("/");
     if (!D.nama) return hSalam();
-    if (h === "t" && T[a]) return hTingkat(+a);
-    if (h === "main" && /^\d+-\d+(-([2-9]|10))?$/.test(a) && lvl(a)) { const [t, l] = pecah(a); return terbuka(t, l, tkDari(a)) ? mulai(a) : hTingkat(t); }
+    if (h === "t" && T[a] && +a !== DASAR) return hTingkat(+a);
+    if (h === "main" && /^\d+-\d+(-([2-9]|10))?$/.test(a) && lvl(a) && pecah(a)[0] !== DASAR) { const [t, l] = pecah(a); return terbuka(t, l, tkDari(a)) ? mulai(a) : hTingkat(t); }
     if (h === "coba") { const x = D.salah.find((y) => y.id === +a); return x ? mulai(x.k, x) : hTinjau(); }
     if (h === "ujian") return hUjian();
     if (h === "cepat") return hCepat();

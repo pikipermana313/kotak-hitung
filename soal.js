@@ -289,7 +289,7 @@ const Soal = (() => {
   TINGKAT.forEach((x, i) => { x.kelas = 4; x.lencana = ["🚀", "🏔️", "🧱", "⚙️", "🔑", "🍰", "💧", "📐"][i]; });
   /* Kelas lain ditambahkan di BELAKANG daftar. Nomor urut materi dipakai sebagai kunci kemajuan, jadi jangan menyisipkan atau menukar urutannya. */
   const tambahKelas = (kelas, daftar) => daftar.forEach((x) => TINGKAT.push(Object.assign(x, { kelas })));
-  const alat = { S, X, ri, pil, acak, sampai, f, fpb, kpk, pc, des, TEMPAT, Cap, NAMA, svg, titik, batang, petak, kotak, susun, caraBagi, caraKali1, banding, urutSoal, opsiAngka, oTambah, oKurang, oKali1, oKel, oLuas, oPec, buatT, buatK, untung: (p) => rng() < p,
+  const alat = { tk: () => TKT, S, X, ri, pil, acak, sampai, f, fpb, kpk, pc, des, TEMPAT, Cap, NAMA, svg, titik, batang, petak, kotak, susun, caraBagi, caraKali1, banding, urutSoal, opsiAngka, oTambah, oKurang, oKali1, oKel, oLuas, oPec, buatT, buatK, untung: (p) => rng() < p,
     t3, oFPB, oKPK, buatPP, faktor, WADAH, TIPB, ceritaTK, ceritaKB, urutBulat, polaBulat,
     nilaiTempat, bandingBulat, bulatkan, uraian, tambah, kurang, kaliDasar, bagiDasar, kaliHilang, ceritaDasar, kali1, desTK, bangun };
   /* level = [nama, pembuat soal, {2: [...], 3: [...]}]. Bagian ketiga (di tingkat.js) menggantikan pembuat soal untuk tingkat Sedang dan Sulit. */
@@ -316,6 +316,7 @@ const Soal = (() => {
     return [n === 1 ? -Infinity : di((n - 1) / 10 - .05), n === 10 ? Infinity : di(n / 10 + .08)];
   }
   function buatTingkat(t, l, g, ingatan, n = 1) {
+    if (TINGKAT[t].kelas === 9) return buatBaru(t, l, g, ingatan, n);   // materi Survival (dasar.js) punya sepuluh anak tangga sendiri
     if (g != null) return buatBaru(t, l, g, ingatan, kelompok(n));   // soal serupa: jenisnya sudah ditentukan
     const [a, b] = ruas(t, l, n), D = DARI[n]; let pilih, nilai = Infinity;
     for (let i = 0; i < 140 && nilai > 0; i++) {

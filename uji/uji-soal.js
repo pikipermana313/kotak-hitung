@@ -1,4 +1,4 @@
-const S = require("../soal.js"); require("../kelas3.js"); require("../kelas5.js"); require("../kelas6.js"); require("../tingkat.js"); require("../variasi.js");
+const S = require("../soal.js"); require("../kelas3.js"); require("../kelas5.js"); require("../kelas6.js"); require("../tingkat.js"); require("../variasi.js"); require("../dasar.js");
 /* node uji/uji-soal.js [kelas] [tingkat] [contoh]. Contoh: node uji/uji-soal.js 4 3 contoh */
 const PILIH = process.argv[2] && process.argv[2] !== "0" && process.argv[2].split(",").map(Number), TK = process.argv[3] ? process.argv[3].split(",").map(Number) : [1, 2, 3], CONTOH = !!process.argv[4], N = 1500;
 const contohL = {}; let n = 0, eks = 0, langkahN = 0, langkahX = 0, gagal = {}; const contoh = [];
