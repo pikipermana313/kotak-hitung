@@ -283,3 +283,7 @@ body[data-dunia="5"] { --k1: #FFA860; --k2: #B7DB62; --k3: #FFD059; --k4: #F79C8
 body[data-dunia="6"] { --k1: #B99EFF; --k2: #FFD45F; --k3: #7FC5FF; --k4: #FF9DD1; --k5: #8BE3DA; --k6: #FFAC8E; }
 body[data-dunia="bola"] { --k1: #7BDA78; --k2: #FFD64D; --k3: #72BFFF; --k4: #FF9696; --k5: #FFB660; --k6: #BCE26A; }
 body[data-dunia="arena"] { --k1: #FF8FBE; --k2: #62DAC4; --k3: #FFB9D6; --k4: #FFD95F; --k5: #97E4D8; --k6: #FFA9A0; }
+/* survival versi 24: pengaturan dan pilihan level */
+.ruasan { display: grid; gap: 7px; margin-top: 12px; } .ruasan > div { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; } .ruasan button { min-height: 48px; border-radius: 15px; border: 3px solid transparent; background: var(--petak); font-size: 19px; font-weight: 800; } .ruasan button.on { background: var(--kuning, #FFC42E); border-color: var(--tinta, #2B2250); } .aturs .kecil { margin-top: 10px; }
+.duabaris { display: grid; gap: 1px; justify-items: center; padding: 10px 14px; line-height: 1.25; } .duabaris small { font-size: 14.5px; font-weight: 700; } .nmlv { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .survatas .isi1 { min-width: 0; }
+.lvs { margin-top: 10px; } .lvs .tkb { --tkw: #6E62A6; } .lvs .tkb.lulus { --tkw: #15895A; } .lvs .bt { font-size: 11px; }
