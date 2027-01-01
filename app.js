@@ -1,7 +1,7 @@
 /* Tampilan dan alur. Semua data tersimpan di perangkat (localStorage), tanpa server. */
 "use strict";
 (() => {
-  const VERSI = 15;   // harus sama dengan angka VERSI di sw.js
+  const VERSI = 16;   // harus sama dengan angka VERSI di sw.js
   const T = Soal.TINGKAT, PER_LEVEL = 10, KUNCI = "kotak-hitung-v1", app = document.getElementById("app");
   const WARNA = ["#2F6FDE", "#D6452F", "#15895A", "#8246C9", "#C25A00", "#0A7F95", "#C72E77", "#5C7A12"];
   const KELAS = [...new Set(T.map((x) => x.kelas))].sort(), daftarT = (k) => T.map((_, i) => i).filter((i) => T[i].kelas === k), warna = (t) => WARNA[daftarT(T[t].kelas).indexOf(t) % WARNA.length];
@@ -102,15 +102,16 @@
   }
   function hBeranda() {
     if (!D.nama) return hSalam();
-    const K = daftarT(D.kelas), a0 = D.akhir[D.kelas], k = a0 && lvl(a0) ? a0 : `${K[0]}-0`, tot = Object.entries(D.bintang).reduce((a, [x, b]) => a + (kelasDari(x) === D.kelas ? b : 0), 0), maks = K.reduce((a, i) => a + T[i].level.length * 3 * PUNCAK, 0), nSalah = salahKelas().length, W = Dunia.DATA[dunia()], uj = D.ujian && D.ujian.kelas === D.kelas, ru = D.riwayat[D.kelas] || [], rk = Math.max(0, ...Object.values(D.rekor));
+    const K = daftarT(D.kelas), a0 = D.akhir[D.kelas], k = a0 && lvl(a0) ? a0 : `${K[0]}-0`, tot = Object.entries(D.bintang).reduce((a, [x, b]) => a + (kelasDari(x) === D.kelas ? b : 0), 0), maks = K.reduce((a, i) => a + T[i].level.length * 3 * PUNCAK, 0), nSalah = salahKelas().length, W = Dunia.DATA[dunia()], uj = D.ujian && D.ujian.kelas === D.kelas, ru = D.riwayat[D.kelas] || [], rk = Math.max(0, ...Object.values(D.rekor)), rs = D.rekorS[D.kelas] || {}, sv = D.surv && D.surv.kelas === D.kelas ? D.surv : null;
     app.innerHTML = `<section class="papanatas">${Dunia.latar(dunia())}<div class="sapa"><p>${W.nama}</p><h1>Halo, ${esc(D.nama)}!</h1><p class="kantong">⭐ ${tot} dari ${maks} bintang</p></div><button class="bulat suara" data-a="suara" aria-label="${D.suara ? "Matikan" : "Nyalakan"} suara">${D.suara ? "🔊" : "🔇"}</button>${jagoHtml()}</section>
       ${pilihan()}
-      <section class="kartu lanjut surv">${Dunia.monster(D.surv && D.surv.kelas === D.kelas ? D.surv.musuh * 3 + 1 : 12)}<div class="isi1"><p class="kecil">Mode Survival</p><h2>Bertahan dengan 3 nyawa!</h2><p class="kecil">${(D.rekorS[D.kelas] || {}).skor ? `Rekor ${D.rekorS[D.kelas].skor}, gelombang ${D.rekorS[D.kelas].gel}` : "Kalahkan musuh dan bos sebanyak mungkin"}</p></div><button class="utama" data-go="#/survival">Ayo main</button><button class="biasa" data-go="#/main/${k}">Lanjutkan latihan<br><span class="kecil">${judul(k)}</span></button></section>
+      <button class="arenasurv" data-go="#/survival"><span class="isi1"><span class="hati" aria-hidden="true">❤️❤️❤️</span><b>Mode Survival</b><small>${rs.skor ? `🏆 Rekor ${Soal.f(rs.skor)}` : "Kalahkan semua bos!"}</small><span class="ayo">${sv ? "Lanjut main" : "Ayo main"} <i aria-hidden="true">▶</i></span></span><span class="gerombol" aria-hidden="true">${Dunia.monster(sv ? sv.musuh * 3 + 1 : 12)}${Dunia.monster(5)}${Dunia.monster(3)}</span></button>
+      <button class="latih" data-go="#/main/${k}"><span class="ik" aria-hidden="true">${T[pecah(k)[0]].lencana}</span><span class="isi1"><small>Lanjutkan latihan</small><b>${judul(k)}</b></span><span class="mainkan" aria-hidden="true">▶</span></button>
       <div class="dua2"><button class="petakmain ujian" data-go="#/ujian"><span aria-hidden="true">📝</span><b>Ujian</b><small>${uj ? "Sedang berjalan" : ru.length ? `Nilai terakhir ${ru[0].n}` : "20 soal, 30 menit"}</small></button><button class="petakmain cepat" data-go="#/cepat"><span aria-hidden="true">⚡</span><b>Hitung cepat</b><small>${rk ? `Rekor ${rk}` : "Adu cepat 60 detik"}</small></button></div>
-      ${nSalah ? `<button class="tk" data-go="#/tinjau"><span class="tab" style="--warna:var(--merah)">${nSalah}</span><span class="isi1"><b>Tinjau kesalahan</b><span class="kecil">Coba lagi soal yang pernah salah</span></span></button>` : ""}
       <div class="pilihan satu"><button type="button" data-a="bukamateri" aria-expanded="${bukaMateri}"><span class="ik" aria-hidden="true">📚</span><span class="nm"><small>Pilih materi</small><b>${K.length} materi kelas ${D.kelas}</b></span><span class="pnh" aria-hidden="true">▾</span></button></div>
       ${bukaMateri ? `<div class="pulau isipilihan-m">${K.map((i) => { const x = T[i], n = x.level.filter((_, l) => D.bintang[`${i}-${l}`]).length; return `<button class="pl" style="--warna:${warna(i)}" data-go="#/t/${i}"><span class="gmb" aria-hidden="true">${x.lencana}</span><span class="tanda">${x.ikon}</span><b>${x.nama}</b><span class="btg" role="img" aria-label="${n} dari ${x.level.length} level selesai"><i style="width:${n / x.level.length * 100}%"></i></span><small>${n} dari ${x.level.length} level${tamat(i) ? " ✓" : ""}</small></button>`; }).join("")}</div>` : ""}
       ${kotakCapai()}
+      ${nSalah ? `<button class="tk" data-go="#/tinjau"><span class="tab" style="--warna:var(--merah)">${nSalah}</span><span class="isi1"><b>Tinjau kesalahan</b><span class="kecil">Coba lagi soal yang pernah salah</span></span></button>` : ""}
       <button class="biasa" data-go="#/kakak">Halaman kakak</button>`;
   }
   function kotakCapai() {
