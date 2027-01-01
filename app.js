@@ -1,7 +1,7 @@
 /* Tampilan dan alur. Semua data tersimpan di perangkat (localStorage), tanpa server. */
 "use strict";
 (() => {
-  const VERSI = 14;   // harus sama dengan angka VERSI di sw.js
+  const VERSI = 15;   // harus sama dengan angka VERSI di sw.js
   const T = Soal.TINGKAT, PER_LEVEL = 10, KUNCI = "kotak-hitung-v1", app = document.getElementById("app");
   const WARNA = ["#2F6FDE", "#D6452F", "#15895A", "#8246C9", "#C25A00", "#0A7F95", "#C72E77", "#5C7A12"];
   const KELAS = [...new Set(T.map((x) => x.kelas))].sort(), daftarT = (k) => T.map((_, i) => i).filter((i) => T[i].kelas === k), warna = (t) => WARNA[daftarT(T[t].kelas).indexOf(t) % WARNA.length];
@@ -44,7 +44,7 @@
   const suasana = () => { document.body.dataset.dunia = dunia(); const m = document.querySelector("meta[name=theme-color]"); if (m) m.content = Dunia.DATA[dunia()].warna; };
   const TEMA = { 3: "Hutan", 4: "Laut", 5: "Dino", 6: "Planet", bola: "Bola", arena: "Arena" };
   /* Di beranda, pilihan kelas dan tema tertutup dulu. Mengetuk salah satunya membuka isinya, dan memilih menutupnya lagi. */
-  let buka = "";
+  let buka = "", bukaMateri = false; // bukaMateri tetap diingat selama aplikasi terbuka, supaya kembali dari satu materi tidak perlu membuka lagi
   const pilihan = () => `<div class="pilihan">${[["kelas", "🎒", `Kelas ${D.kelas}`], ["tema", Dunia.DATA[dunia()].ikon, TEMA[dunia()]]].map(([v, ik, n]) => `<button type="button" data-a="buka" data-v="${v}" aria-expanded="${buka === v}" aria-label="${v === "kelas" ? n : `Tema ${n}`}, ganti ${v}"><span class="ik" aria-hidden="true">${ik}</span><span class="nm"><small>${v === "kelas" ? "Kelas" : "Tema"}</small><b>${v === "kelas" ? D.kelas : n}</b></span><span class="pnh" aria-hidden="true">▾</span></button>`).join("")}</div>${buka ? `<div class="isipilihan">${buka === "kelas" ? pilKelas() : pilTema()}</div>` : ""}`;
   const pilTema = () => `<div class="tema" role="group" aria-label="Pilih tema">${Object.entries(TEMA).map(([v, n]) => { const ya = v === String(dunia()); return `<button type="button" data-a="tema" data-v="${v}" class="${ya ? "on" : ""}" aria-pressed="${ya}"><span aria-hidden="true">${Dunia.DATA[v].ikon}</span>${n}</button>`; }).join("")}</div>`;
   const jagoHtml = (id = "") => `<span class="jago ${bola() ? "pmn" : ""}" ${id} aria-hidden="true">${bola() ? Dunia.pemain(D.ava) : D.ava}</span>`;
@@ -108,7 +108,8 @@
       <section class="kartu lanjut surv">${Dunia.monster(D.surv && D.surv.kelas === D.kelas ? D.surv.musuh * 3 + 1 : 12)}<div class="isi1"><p class="kecil">Mode Survival</p><h2>Bertahan dengan 3 nyawa!</h2><p class="kecil">${(D.rekorS[D.kelas] || {}).skor ? `Rekor ${D.rekorS[D.kelas].skor}, gelombang ${D.rekorS[D.kelas].gel}` : "Kalahkan musuh dan bos sebanyak mungkin"}</p></div><button class="utama" data-go="#/survival">Ayo main</button><button class="biasa" data-go="#/main/${k}">Lanjutkan latihan<br><span class="kecil">${judul(k)}</span></button></section>
       <div class="dua2"><button class="petakmain ujian" data-go="#/ujian"><span aria-hidden="true">📝</span><b>Ujian</b><small>${uj ? "Sedang berjalan" : ru.length ? `Nilai terakhir ${ru[0].n}` : "20 soal, 30 menit"}</small></button><button class="petakmain cepat" data-go="#/cepat"><span aria-hidden="true">⚡</span><b>Hitung cepat</b><small>${rk ? `Rekor ${rk}` : "Adu cepat 60 detik"}</small></button></div>
       ${nSalah ? `<button class="tk" data-go="#/tinjau"><span class="tab" style="--warna:var(--merah)">${nSalah}</span><span class="isi1"><b>Tinjau kesalahan</b><span class="kecil">Coba lagi soal yang pernah salah</span></span></button>` : ""}
-      <h2 class="diatas">Pilih materi</h2><div class="pulau">${K.map((i) => { const x = T[i], n = x.level.filter((_, l) => D.bintang[`${i}-${l}`]).length; return `<button class="pl" style="--warna:${warna(i)}" data-go="#/t/${i}"><span class="gmb" aria-hidden="true">${x.lencana}</span><span class="tanda">${x.ikon}</span><b>${x.nama}</b><span class="btg" role="img" aria-label="${n} dari ${x.level.length} level selesai"><i style="width:${n / x.level.length * 100}%"></i></span><small>${n} dari ${x.level.length} level${tamat(i) ? " ✓" : ""}</small></button>`; }).join("")}</div>
+      <div class="pilihan satu"><button type="button" data-a="bukamateri" aria-expanded="${bukaMateri}"><span class="ik" aria-hidden="true">📚</span><span class="nm"><small>Pilih materi</small><b>${K.length} materi kelas ${D.kelas}</b></span><span class="pnh" aria-hidden="true">▾</span></button></div>
+      ${bukaMateri ? `<div class="pulau isipilihan-m">${K.map((i) => { const x = T[i], n = x.level.filter((_, l) => D.bintang[`${i}-${l}`]).length; return `<button class="pl" style="--warna:${warna(i)}" data-go="#/t/${i}"><span class="gmb" aria-hidden="true">${x.lencana}</span><span class="tanda">${x.ikon}</span><b>${x.nama}</b><span class="btg" role="img" aria-label="${n} dari ${x.level.length} level selesai"><i style="width:${n / x.level.length * 100}%"></i></span><small>${n} dari ${x.level.length} level${tamat(i) ? " ✓" : ""}</small></button>`; }).join("")}</div>` : ""}
       ${kotakCapai()}
       <button class="biasa" data-go="#/kakak">Halaman kakak</button>`;
   }
@@ -556,6 +557,7 @@
   const AKSI = {
     ava: (v) => { D.ava = v; app.querySelectorAll("[data-a=ava]").forEach((b) => b.classList.toggle("on", b.dataset.v === v)); },
     buka: (v) => { buka = buka === v ? "" : v; const y = scrollY; hBeranda(); scrollTo(0, y); const e = app.querySelector(`[data-a=buka][data-v=${v}]`); if (e) e.focus({ preventScroll: true }); },
+    bukamateri: () => { bukaMateri = !bukaMateri; const y = scrollY; hBeranda(); scrollTo(0, y); const e = app.querySelector("[data-a=bukamateri]"); if (e) { e.focus({ preventScroll: true }); if (bukaMateri) e.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); } },
     kelas: (v) => { buka = ""; D.kelas = +v; gantiSuasana(); },
     suara: () => { D.suara = !D.suara; simpan(); hBeranda(); bunyi(BENAR); },
     fokus: (v) => { M.f = +v; segar(); }, pindah: () => { M.f = 1 - M.f; segar(); },
