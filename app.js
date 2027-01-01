@@ -1,7 +1,7 @@
 /* Tampilan dan alur. Semua data tersimpan di perangkat (localStorage), tanpa server. */
 "use strict";
 (() => {
-  const VERSI = 11;   // harus sama dengan angka VERSI di sw.js
+  const VERSI = 12;   // harus sama dengan angka VERSI di sw.js
   const T = Soal.TINGKAT, PER_LEVEL = 10, KUNCI = "kotak-hitung-v1", app = document.getElementById("app");
   const WARNA = ["#2F6FDE", "#D6452F", "#15895A", "#8246C9", "#C25A00", "#0A7F95", "#C72E77", "#5C7A12"];
   const KELAS = [...new Set(T.map((x) => x.kelas))].sort(), daftarT = (k) => T.map((_, i) => i).filter((i) => T[i].kelas === k), warna = (t) => WARNA[daftarT(T[t].kelas).indexOf(t) % WARNA.length];
@@ -43,6 +43,9 @@
   const kelasDari = (k) => T[pecah(k)[0]].kelas, pilKelas = () => `<div class="kls" role="group" aria-label="Pilih kelas">${KELAS.map((k) => `<button type="button" data-a="kelas" data-v="${k}" class="${k === D.kelas ? "on" : ""}" aria-pressed="${k === D.kelas}"><small>Kelas</small><b>${k}</b></button>`).join("")}</div>`;
   const suasana = () => { document.body.dataset.dunia = dunia(); const m = document.querySelector("meta[name=theme-color]"); if (m) m.content = Dunia.DATA[dunia()].warna; };
   const TEMA = { 3: "Hutan", 4: "Laut", 5: "Dino", 6: "Planet", bola: "Bola", arena: "Arena" };
+  /* Di beranda, pilihan kelas dan tema tertutup dulu. Mengetuk salah satunya membuka isinya, dan memilih menutupnya lagi. */
+  let buka = "";
+  const pilihan = () => `<div class="pilihan">${[["kelas", "🎒", `Kelas ${D.kelas}`], ["tema", Dunia.DATA[dunia()].ikon, TEMA[dunia()]]].map(([v, ik, n]) => `<button type="button" data-a="buka" data-v="${v}" aria-expanded="${buka === v}" aria-label="${v === "kelas" ? n : `Tema ${n}`}, ganti ${v}"><span class="ik" aria-hidden="true">${ik}</span><span class="nm"><small>${v === "kelas" ? "Kelas" : "Tema"}</small><b>${v === "kelas" ? D.kelas : n}</b></span><span class="pnh" aria-hidden="true">▾</span></button>`).join("")}</div>${buka ? `<div class="isipilihan">${buka === "kelas" ? pilKelas() : pilTema()}</div>` : ""}`;
   const pilTema = () => `<div class="tema" role="group" aria-label="Pilih tema">${Object.entries(TEMA).map(([v, n]) => { const ya = v === String(dunia()); return `<button type="button" data-a="tema" data-v="${v}" class="${ya ? "on" : ""}" aria-pressed="${ya}"><span aria-hidden="true">${Dunia.DATA[v].ikon}</span>${n}</button>`; }).join("")}</div>`;
   const jagoHtml = (id = "") => `<span class="jago ${bola() ? "pmn" : ""}" ${id} aria-hidden="true">${bola() ? Dunia.pemain(D.ava) : D.ava}</span>`;
   const pergi = (h) => { if (location.hash === h) tampil(); else location.hash = h; };
@@ -101,7 +104,7 @@
     if (!D.nama) return hSalam();
     const K = daftarT(D.kelas), a0 = D.akhir[D.kelas], k = a0 && lvl(a0) ? a0 : `${K[0]}-0`, tot = Object.entries(D.bintang).reduce((a, [x, b]) => a + (kelasDari(x) === D.kelas ? b : 0), 0), maks = K.reduce((a, i) => a + T[i].level.length * 3 * PUNCAK, 0), nSalah = salahKelas().length, W = Dunia.DATA[dunia()], uj = D.ujian && D.ujian.kelas === D.kelas, ru = D.riwayat[D.kelas] || [], rk = Math.max(0, ...Object.values(D.rekor));
     app.innerHTML = `<section class="papanatas">${Dunia.latar(dunia())}<div class="sapa"><p>${W.nama}</p><h1>Halo, ${esc(D.nama)}!</h1><p class="kantong">⭐ ${tot} dari ${maks} bintang</p></div><button class="bulat suara" data-a="suara" aria-label="${D.suara ? "Matikan" : "Nyalakan"} suara">${D.suara ? "🔊" : "🔇"}</button>${jagoHtml()}</section>
-      ${pilKelas()}${pilTema()}
+      ${pilihan()}
       <section class="kartu lanjut surv">${Dunia.monster(D.surv && D.surv.kelas === D.kelas ? D.surv.musuh * 3 + 1 : 12)}<div class="isi1"><p class="kecil">Mode Survival</p><h2>Bertahan dengan 3 nyawa!</h2><p class="kecil">${(D.rekorS[D.kelas] || {}).skor ? `Rekor ${D.rekorS[D.kelas].skor}, gelombang ${D.rekorS[D.kelas].gel}` : "Kalahkan musuh dan bos sebanyak mungkin"}</p></div><button class="utama" data-go="#/survival">Ayo main</button><button class="biasa" data-go="#/main/${k}">Lanjutkan latihan<br><span class="kecil">${judul(k)}</span></button></section>
       <div class="dua2"><button class="petakmain ujian" data-go="#/ujian"><span aria-hidden="true">📝</span><b>Ujian</b><small>${uj ? "Sedang berjalan" : ru.length ? `Nilai terakhir ${ru[0].n}` : "20 soal, 30 menit"}</small></button><button class="petakmain cepat" data-go="#/cepat"><span aria-hidden="true">⚡</span><b>Hitung cepat</b><small>${rk ? `Rekor ${rk}` : "Adu cepat 60 detik"}</small></button></div>
       ${nSalah ? `<button class="tk" data-go="#/tinjau"><span class="tab" style="--warna:var(--merah)">${nSalah}</span><span class="isi1"><b>Tinjau kesalahan</b><span class="kecil">Coba lagi soal yang pernah salah</span></span></button>` : ""}
@@ -530,6 +533,7 @@
 
   /* ---------- rute & tombol ---------- */
   function tampil() {
+    buka = "";
     clearTimeout(tunda); clearInterval(detak); if (M && M.ujian && M.fase === "soal" && D.ujian) simpanUjian(false); if (M && M.surv) simpan(); if (menunggu) return muatUlang(); M = null; suasana(); app.className = ""; scrollTo(0, 0);
     const [, h, a] = location.hash.split("/");
     if (!D.nama) return hSalam();
@@ -548,7 +552,8 @@
   const gantiSuasana = () => { const y = scrollY, n = document.getElementById("nama"); if (n) { const isi = n.value; hSalam(); document.getElementById("nama").value = isi; } else { simpan(); tampil(); } scrollTo(0, y); };
   const AKSI = {
     ava: (v) => { D.ava = v; app.querySelectorAll("[data-a=ava]").forEach((b) => b.classList.toggle("on", b.dataset.v === v)); },
-    kelas: (v) => { D.kelas = +v; gantiSuasana(); },
+    buka: (v) => { buka = buka === v ? "" : v; const y = scrollY; hBeranda(); scrollTo(0, y); const e = app.querySelector(`[data-a=buka][data-v=${v}]`); if (e) e.focus({ preventScroll: true }); },
+    kelas: (v) => { buka = ""; D.kelas = +v; gantiSuasana(); },
     suara: () => { D.suara = !D.suara; simpan(); hBeranda(); bunyi(BENAR); },
     fokus: (v) => { M.f = +v; segar(); }, pindah: () => { M.f = 1 - M.f; segar(); },
     angka: (v) => { let x = M.v[M.f]; if (v === ",") { if (x.includes(",")) return; x = (x || "0") + ","; } else { if (x.replace(/[,-]/g, "").length >= 9) return; x = (x === "0" ? "" : x === "-0" ? "-" : x) + v; } M.v[M.f] = x; segar(); },
@@ -557,7 +562,7 @@
     pilih: (v) => { M.pil = v; segar(); }, ambil: (v) => { M.urut.push(+v); segar(); }, ulang: () => { M.urut = []; segar(); },
     tip: () => { M.tip = true; gLatihan(); }, jawab,
     lagi: () => { M.q = soalBaru(M.q.g); if (!M.coba) D.jalan[M.k].q = M.q; simpan(); siap(); gLatihan(); scrollTo(0, 0); },
-    tema: (v) => { D.tema = v; gantiSuasana(); },
+    tema: (v) => { buka = ""; D.tema = v; gantiSuasana(); },
     ulanglevel: () => mulai(M.k),
     kunci: (v) => kabar(`Selesaikan tingkat ${v - 1} dulu untuk membuka tingkat ${v}`, 3000),
     survwaktu: () => { D.tanpaWaktu = !D.tanpaWaktu; simpan(); const y = scrollY; hSurvival(); scrollTo(0, y); const e = app.querySelector(".saklar"); if (e) e.focus({ preventScroll: true }); },
