@@ -3,7 +3,7 @@
 Latihan matematika SD kelas 3 sampai 6, dengan pembahasan langkah demi langkah.
 Berjalan tanpa server dan bisa dipakai tanpa internet. Kemajuan hanya tersimpan di perangkat yang dipakai; cadangannya bisa dibuat dan dipulihkan di "Halaman kakak".
 
-Setiap level punya 10 tingkat; tingkat 10 (Master) tanpa petunjuk. Ada juga Ujian (20 soal, 30 menit), Hitung cepat (60 detik), dan Survival: 3 nyawa, waktu per soal, tingkat naik setiap 5 jawaban benar, bos setelah 10 jawaban benar.
+Setiap level punya 10 tingkat; tingkat 10 (Master) tanpa petunjuk. Ada juga Ujian (20 soal, 30 menit), Hitung cepat (60 detik), dan Survival: 3 nyawa, waktu per soal (bisa dimatikan), tingkat naik setiap 5 jawaban benar, bos setelah 10 jawaban benar.
 Tema (Hutan, Laut, Dinosaurus, Luar Angkasa, Sepak bola, Arena Tantangan) dipilih di beranda dan bisa dipakai di kelas mana saja. Sebelum anak memilih, tema mengikuti kelas.
 
 Pasang di Android: buka alamatnya di Chrome, ketuk ⋮, lalu "Tambahkan ke layar utama".

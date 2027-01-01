@@ -234,3 +234,5 @@ form.kartu { grid-template-columns: minmax(0, 1fr); } .tema { display: grid; gri
 /* Di arena, papan maju dibuat strip tipis di atas supaya tokohnya tidak tertutup. */
 .ttarena .skorbola { display: flex; align-items: center; gap: 7px; padding: 3px 9px; top: 6px; } .ttarena .skorbola b { font-size: 18px; } .ttarena .skorbola b i { font-size: 13px; } .ttarena .skorbola span { margin: 0; grid-template-columns: repeat(10, 9px); } .ttarena .tenaga.pinggir { top: 6px; }
 .ttarena .balonbola, .ttarena .ajakan:not(:empty) { bottom: auto; top: 40px; max-width: none; } .rapat .ttarena .balonbola { top: 6px; left: auto; right: 8px; }
+/* Saklar batas waktu di Survival */
+.saklar { padding-right: 16px; } .saklar .isi1 { padding-left: 16px; } .sak { flex: none; width: 54px; height: 32px; border-radius: 16px; background: #8A84A3; position: relative; transition: background .2s; } .sak::after { content: ""; position: absolute; left: 4px; top: 4px; width: 24px; height: 24px; border-radius: 50%; background: #fff; transition: transform .2s; } .saklar[aria-checked=true] .sak { background: #1E8A4C; } .saklar[aria-checked=true] .sak::after { transform: translateX(22px); }
