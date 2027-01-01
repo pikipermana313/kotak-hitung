@@ -306,6 +306,27 @@ const Soal = (() => {
     ingatan.push(s); if (ingatan.length > 100) ingatan.shift();
     return pilih;
   }
+  /* Sepuluh tingkat. Bobot soal dihitung dari besar angka, banyak langkah, dan panjang cerita. Contoh soal dari ketiga kelompok
+     pembuat (Mudah, Sedang, Sulit) diurutkan menjadi satu tangga, lalu tiap tingkat mengambil ruasnya sendiri. */
+  const bobot = (q) => { const s = (q.teks + " " + q.kunci).replace(/<[^>]+>/g, " ").replace(/(\d)\.(?=\d{3})/g, "$1"); let b = q.langkah.length * .7 + (q.teks.length > 90 ? 1 : 0); for (const m of s.matchAll(/\d+/g)) b += Math.log10(1 + +m[0]); return b; };
+  const DARI = [[1], [1], [1], [1, 2], [1, 2], [2], [2, 3], [2, 3], [3], [3], [3]], tangga = {}, kelompok = (n) => Math.min(3, Math.ceil(n / 3));
+  function ruas(t, l, n) {
+    const k = `${t}-${l}`, P = tangga[k] = tangga[k] || [1, 2, 3].flatMap((tk) => Array.from({ length: 120 }, () => bobot(buat(t, l, null, tk)))).sort((x, y) => x - y), di = (x) => P[Math.round(Math.max(0, Math.min(1, x)) * 359)];
+    return [n === 1 ? -Infinity : di((n - 1) / 10 - .05), n === 10 ? Infinity : di(n / 10 + .08)];
+  }
+  function buatTingkat(t, l, g, ingatan, n = 1) {
+    if (g != null) return buatBaru(t, l, g, ingatan, kelompok(n));   // soal serupa: jenisnya sudah ditentukan
+    const [a, b] = ruas(t, l, n), D = DARI[n]; let pilih, nilai = Infinity;
+    for (let i = 0; i < 140 && nilai > 0; i++) {
+      const tk = D[i % D.length], q = buat(t, l, null, tk), w = bobot(q), jauh = w < a ? a - w : w > b ? w - b : 0;
+      if (jauh * 50 >= nilai) continue;
+      const u = ingatan.lastIndexOf(sidik(q)), baru = u >= ingatan.length - 24 && u >= 0, v = jauh * 50 + (baru ? 1000 + u : u >= 0 ? 5 + u / 100 : 0); if (v < nilai) { pilih = q; nilai = v; }
+    }
+    const s = sidik(pilih), ada = ingatan.indexOf(s);
+    if (ada >= 0) ingatan.splice(ada, 1);
+    ingatan.push(s); if (ingatan.length > 100) ingatan.shift();
+    return pilih;
+  }
   function diagnosa(q, j) {
     const x = q.salah.find((s) => sama(q.tipe, s.j, j));
     if (x) return x;
@@ -321,6 +342,6 @@ const Soal = (() => {
 /* Dipakai saat memulihkan cadangan: hanya tanda gambar dan tabel milik soal yang boleh ada, tanpa kode yang bisa berjalan. */
   const TANDA = /<\/?(?:span|b|br|svg|g|path|rect|circle|ellipse|polygon|text|table|tbody|tr|td|th|pre|div)((?:\s+[a-zA-Z-]+="[^"<>]*")*)\s*\/?>/g;
   const htmlAman = (s) => { let ok = true; const sisa = s.replace(TANDA, (_, a) => { if (/\son/i.test(a.replace(/="[^"]*"/g, "")) || /javascript:|url\(|\bon\w+\s*=|href/i.test(a)) ok = false; return ""; }); return ok && !/"|<[a-z/!?]/i.test(sisa); };
-  return { htmlAman, TINGKAT, tambahKelas, alat, pembuat, buat, buatBaru, sama, diagnosa, f, pc, aturAcak: (r) => { rng = r; } };
+  return { htmlAman, TINGKAT, tambahKelas, alat, pembuat, buat, buatBaru, buatTingkat, bobot, sama, diagnosa, f, pc, aturAcak: (r) => { rng = r; } };
 })();
 if (typeof module !== "undefined") module.exports = Soal;
