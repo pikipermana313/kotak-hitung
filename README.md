@@ -10,10 +10,10 @@ Pasang di Android: buka alamatnya di Chrome, ketuk ⋮, lalu "Tambahkan ke layar
 
 Setelah mengubah berkas, naikkan `VERSI` di `sw.js` dan `app.js` (angkanya harus sama). HP mengambil versi baru saat aplikasi dibuka, atau saat layar ditarik ke bawah.
 
-Isi berkas: `soal.js` + `kelas3/5/6.js` (pembuat soal), `tingkat.js` (pembuat soal sedang dan sulit), `dunia.js` (gambar), `app.js` (layar), `gaya.css` (tampilan).
+Isi berkas: `soal.js` + `kelas3/5/6.js` (pembuat soal), `tingkat.js` (pembuat soal sedang dan sulit), `variasi.js` (bentuk soal tambahan supaya angka tidak cepat berulang; tambahkan selalu di belakang), `dunia.js` (gambar), `app.js` (layar), `gaya.css` (tampilan).
 Urutan materi dan level tidak boleh diubah, karena kemajuan disimpan memakai nomor urutnya. Materi baru ditambahkan di akhir.
 Kunci kemajuan: `materi-level` untuk tingkat 1 dan `materi-level-N` untuk tingkat 2 sampai 10. Data lama (3 tingkat) dipindahkan otomatis oleh `pindahSkema` di `app.js`.
 
-Uji soal setelah mengubah pembuat soal: `node uji/uji-soal.js [kelas] [tingkat]` dan `node uji/uji-ulang.js [kelas] [tingkat]` (tingkat 1-3 = kelompok pembuat soal), lalu `node uji/uji-tingkat.js [kelas]` (kesulitan harus naik dari tingkat 1 ke 10).
+Uji soal setelah mengubah pembuat soal: `node uji/uji-soal.js [kelas] [tingkat]` dan `node uji/uji-ulang.js [kelas] [tingkat]` (tingkat 1-3 = kelompok pembuat soal), lalu `node uji/uji-tingkat.js [kelas]` (kesulitan harus naik dari tingkat 1 ke 10) dan `node uji/uji-variasi.js [kelas] [batas]` (banyaknya kombinasi angka).
 
 Sebelum mengunggah: `node uji/uji-versi.js` (memastikan nomor versi sudah naik, supaya HP mendapat versi baru saat layar ditarik ke bawah).
