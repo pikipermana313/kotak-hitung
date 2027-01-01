@@ -24,7 +24,7 @@ S.TINGKAT.forEach((t, ti) => (PILIH && !PILIH.includes(t.kelas)) || t.level.forE
     if (tk > 1 && q.cek === undefined && /^(angka|desimal)$/.test(q.tipe)) { const ak = polos(q.langkah.join(" ")).replace(/(\d)\.(?=\d{3})/g, "$1").replace(/−/g, "-"); if (!ak.includes(q.kunci)) G(id, q, "kunci tak ada di langkah"); }
     // hitung ulang mandiri dari teks soal
     let m;
-    if (q.besar && q.satuan !== "%" && (m = p.match(/^([\d.,()\/ +−×÷]+) = \.\.\.$/)) && q.tipe !== "sisa") { eks++; const v = eval(num(m[1])), k = eval(num(q.kunci)); if (Math.abs(v - k) > 1e-9) G(id, q, "NILAI " + v); }
+    if (q.besar && q.satuan !== "%" && (m = p.match(/^([\d.,()\/ +−×÷]+) = \.\.\.$/)) && q.tipe !== "sisa") { eks++; const v = eval(num(m[1])), k = eval(num(q.kunci)); if (Math.abs(v - k) > Math.max(1e-9, Math.abs(k) * 1e-12)) G(id, q, "NILAI " + v); }
     if (q.besar && p.includes("□") && p.includes("=") && q.tipe === "angka") { eks++; const [a, b] = num(p.replace("□", q.kunci)).split("="); if (Math.abs(eval(a) - eval(b)) > 1e-9) G(id, q, "NILAI □"); }
     if (q.besar && q.tipe === "pilih") { eks++; const [a, b] = p.split("□").map((x) => eval(num(x))); const k = Math.abs(a - b) < 1e-9 ? "eq" : a < b ? "lt" : "gt"; if (k !== q.kunci) G(id, q, "NILAI banding"); }
     if (q.tipe === "sisa") { eks++; const [x, d] = p.match(/\d+/g).map(Number), [h, r] = q.kunci.split("|").map(Number); if (h * d + r !== x || r >= d) G(id, q, "NILAI sisa"); }

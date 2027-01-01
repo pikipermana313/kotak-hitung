@@ -4,12 +4,12 @@
    level = [nama, pembuat soal, undefined, { n: banyaknya level }]. Urutan main ada di URUT (app.js). */
 "use strict";
 ((Soal) => {
-  const { S, X, ri, pil, sampai, f, fpb, kpk, pc, Cap, TEMPAT, susun, batang, oTambah, oKurang, oKali1, caraBagi, untung, oPec, tk } = Soal.alat;
+  const { S, X, ri, pil, sampai, f, fpb, kpk, pc, des, Cap, TEMPAT, susun, batang, oTambah, oKurang, oKali1, caraBagi, untung, oPec, tk } = Soal.alat;
   const KELAS = 9, TITIK = " = ...", pj = (n) => String(Math.abs(n)).length;
   const lv = (daftar) => daftar[Math.min(daftar.length, tk()) - 1];   // isi level yang sedang dikerjakan
   const digit = (n) => n === 1 ? ri(2, 9) : ri(10 ** (n - 1), 10 ** n - 1);
   /* Perkiraan waktu (detik) dari banyaknya hitungan kecil yang harus dikerjakan. */
-  const biaya = (a, o, b) => o === "×" ? 7 * pj(a) * pj(b) : o === "÷" ? 11 * pj(a / b) * pj(b) : 5 * Math.max(pj(a), pj(b));
+  const biaya = (a, o, b) => o === "×" ? 7 * pj(a) * pj(b) : o === "÷" ? 11 * pj(Math.round(a / b)) * pj(b) : 5 * Math.max(pj(a), pj(b));
   const op1 = (a, o, b, x) => S(Object.assign({ besar: true, teks: `${f(a)} ${o} ${f(b)}${TITIK}`, waktu: 18 + biaya(a, o, b) }, x));
 
   /* ---------- tambah, kurang, kali, bagi ---------- */
@@ -47,24 +47,27 @@
 
   /* ---------- beberapa operasi sekaligus: × ÷ dulu dari kiri, lalu + − dari kiri ---------- */
   const satu = (a, o, b) => o === "+" ? a + b : o === "−" ? a - b : o === "×" ? a * b : a / b, bulat = (n) => Number.isInteger(n) && n >= 0;
-  function kerjakan(tok) {
+  function kerjakan(tok, satu, f, skala = 1) {
     let t = tok.slice(), waktu = 18, ok = true; const langkah = [];
     for (const tahap of ["×÷", "+−"]) for (let i; (i = t.findIndex((x, k) => k % 2 && tahap.includes(x))) > 0;) {
       const [a, o, b] = t.slice(i - 1, i + 2), r = satu(a, o, b); ok = ok && bulat(r); if (!ok) return { ok };
-      waktu += biaya(a, o, b); t.splice(i - 1, 3, r); langkah.push(`${f(a)} ${o} ${f(b)} = ${f(r)}${t.length > 1 ? `, jadi tinggal ${t.map((x) => typeof x === "number" ? f(x) : x).join(" ")}` : ""}.`);
+      waktu += biaya(Math.round(a / skala), o, Math.max(1, Math.round(b / skala))); t.splice(i - 1, 3, r); langkah.push(`${f(a)} ${o} ${f(b)} = ${f(r)}${t.length > 1 ? `, jadi tinggal ${t.map((x) => typeof x === "number" ? f(x) : x).join(" ")}` : ""}.`);
     }
     return { ok, hasil: t[0], langkah, waktu };
   }
-  const kiriKanan = (tok) => tok.slice(1).reduce((h, x, i, r) => i % 2 ? satu(h, r[i - 1], x) : h, tok[0]);
-  function rangkai(buat, o) {
-    let c; const tok = sampai(buat, (v) => { c = kerjakan(v); return c.ok && c.hasil > 0; }), n = tok.length, balik = [...tok.slice(0, n - 3), satu(tok[n - 3], tok[n - 2], tok[n - 1])], x = o.salah(tok, balik);
-    return S({ besar: true, teks: tok.map((v) => typeof v === "number" ? f(v) : v).join(" ") + TITIK, kunci: c.hasil, cek: c.hasil, langkah: [o.awal, ...c.langkah], tip: o.tip, waktu: c.waktu, salah: bulat(x[0]) ? [X(...x)] : [] });
+  /* Desimal disimpan dalam perseratusan (2,5 = 250) supaya tidak ada galat pembulatan. */
+  const satuD = (a, o, b) => o === "×" ? a * b / 100 : o === "÷" ? a * 100 / b : satu(a, o, b);
+  const kiriKanan = (tok, satu) => tok.slice(1).reduce((h, x, i, r) => i % 2 ? satu(h, r[i - 1], x) : h, tok[0]);
+  function rangkai(buat, o, desimal) {
+    const hit = desimal ? satuD : satu, tulis = desimal ? des : f;
+    let c; const tok = sampai(buat, (v) => { c = kerjakan(v, hit, tulis, desimal ? 10 : 1); return c.ok && c.hasil > 0; }), n = tok.length, balik = [...tok.slice(0, n - 3), hit(tok[n - 3], tok[n - 2], tok[n - 1])], x = o.salah(tok, balik, hit);
+    return S({ besar: true, teks: tok.map((v) => typeof v === "number" ? tulis(v) : v).join(" ") + TITIK, kunci: desimal ? des(c.hasil) : c.hasil, ...(desimal ? { tipe: "desimal", kecil: true } : { cek: c.hasil }), langkah: [o.awal, ...c.langkah], tip: o.tip, waktu: c.waktu, salah: bulat(x[0]) ? [X(desimal ? des(x[0]) : x[0], x[1], x[2])] : [] });
   }
   const DULU = "Kerjakan kali dan bagi dulu dari kiri, baru tambah dan kurang.";
   /* Banyaknya operasi 2, 3, lalu 4, seperti di Matematika Dasar. */
   const gabungan = () => { const n = lv([2, 3, 4]), m = () => ri(2, 9), suku = () => { const a = m(), b = m(); return pil([() => [ri(10, 99)], () => [ri(2, 12), "×", a], () => [a * ri(2, 11), "÷", a], ...(n > 2 ? [() => [a * ri(2, 9), "÷", a, "×", b], () => [a * b * ri(2, 4), "÷", a, "÷", b]] : [])])(); };
     return rangkai(() => sampai(() => { let t = suku(); while (t.length < 2 * n + 1) t = [...t, pil(["+", "−"]), ...suku()]; return t; }, (t) => t.length === 2 * n + 1 && t.some((x) => x === "×" || x === "÷") && t.some((x) => x === "+" || x === "−")),
-      { awal: DULU, tip: DULU, salah: (tok) => [kiriKanan(tok), "Urutan operasi keliru", "Kali dan bagi dikerjakan lebih dulu, walaupun letaknya di belakang."] }); };
+      { awal: DULU, tip: DULU, salah: (tok, b, hit) => [kiriKanan(tok, hit), "Urutan operasi keliru", "Kali dan bagi dikerjakan lebih dulu, walaupun letaknya di belakang."] }); };
 
   /* ---------- pecahan ---------- */
   const KET = "Kalau hasilnya bulat, tulis 1 di bawah.";
@@ -98,7 +101,7 @@
       salah: [X(-h, "Tanda terbalik", "Tanda sama hasilnya positif, tanda berbeda hasilnya negatif."), X(a + y, "Salah tanda hitung", `Tandanya ${kaliN ? "kali" : "bagi"}, bukan tambah.`)] }); };
 
   /* ---------- versi beruntun: tiga bilangan atau lebih, dikerjakan dari kiri ke kanan ---------- */
-  const KIRI = "Kerjakan berurutan dari kiri ke kanan.", RUNTUN = { awal: KIRI, tip: KIRI, salah: (tok, b) => [b.length === 3 ? satu(...b) : NaN, "Urutan hitungan keliru", "Hitung dari kiri dulu, jangan dari kanan."] };
+  const KIRI = "Kerjakan berurutan dari kiri ke kanan.", RUNTUN = { awal: KIRI, tip: KIRI, salah: (tok, b, hit) => [b.length === 3 ? hit(...b) : NaN, "Urutan hitungan keliru", "Hitung dari kiri dulu, jangan dari kanan."] };
   /* [angka bilangan pertama, angka bilangan berikutnya, banyak bilangan] */
   const TKR = [[1, 1, 3], [2, 1, 3], [2, 2, 3], [2, 2, 4], [3, 2, 3], [3, 3, 3], [3, 2, 4], [4, 3, 3], [4, 3, 4]];
   const runtunTK = () => { const [p, n, b] = lv(TKR); return rangkai(() => [digit(p), ...Array.from({ length: b - 1 }, () => [pil(["+", "−"]), digit(n)]).flat()], RUNTUN); };
@@ -116,6 +119,25 @@
   const runtunNT = () => { const [p, n, m] = lv([[1, 1, 1], [2, 1, 1], [2, 2, 1], [2, 2, 2]]); return runtunNeg(() => [tanda(digit(p)), pil(["+", "−"]), tanda(digit(n)), pil(["+", "−"]), tanda(digit(m))], 40 + 5 * (p + n), "Mengurangi sama dengan menambah lawannya. Hitung dari kiri."); };
   const runtunNK = () => { const hi = lv([6, 9, 20]); return runtunNeg(() => { const k = ri(2, hi), b = ri(2, 9), c = ri(2, hi > 9 ? 9 : hi), [x, o, y, p, z] = pil([[k * c, "×", b, "÷", c], [k * b, "÷", b, "×", c], [k, "×", b, "×", c], [k * b * c, "÷", b, "÷", c]]); return [tanda(x), o, tanda(y), p, tanda(z)]; }, 62, "Hitung angkanya dari kiri, lalu tentukan tandanya."); };
 
+  /* ---------- desimal, mengikuti modul kelas 11 Matematika Dasar. [angka di depan koma bilangan pertama, bilangan kedua] ---------- */
+  const DES = [[1, 1], [1, 2], [1, 3], [1, 4], [2, 2], [2, 3], [2, 4], [3, 3], [3, 4], [4, 4]];
+  const perseratus = (n) => sampai(() => ri(10 ** (n + 1), 10 ** (n + 2) - 1), (v) => v % 10), sepersepuluh = (n) => sampai(() => ri(10 ** n, 10 ** (n + 1) - 1), (v) => v % 10);   // 2 angka atau 1 angka di belakang koma
+  const acakDes = (n) => untung(.5) ? perseratus(n) : sepersepuluh(n) * 10;
+  const desTK = (plus) => { const [p, n] = lv(DES), [a, b] = sampai(() => { const v = [acakDes(p), acakDes(n)]; return plus ? untung(.5) ? v : v.reverse() : v.sort((x, y) => y - x); }, ([x, y]) => plus || x - y > 9), h = plus ? a + b : a - b, satuan = a % 10 || b % 10 ? 1 : 10, o = plus ? "+" : "−", geser = (a % 10 === 0) !== (b % 10 === 0) ? [a, b].map((x) => x % 10 ? x : x / 10) : null, keliru = geser && (plus ? geser[0] + geser[1] : geser[0] - geser[1]);
+    const w = (x) => satuan === 1 ? `${Math.floor(x / 100)},${String(x % 100).padStart(2, "0")}` : `${Math.floor(x / 100)},${x % 100 / 10}`, c = (plus ? oTambah : oKurang)(a / satuan, b / satuan);
+    return S({ besar: true, teks: `${des(a)} ${o} ${des(b)}${TITIK}`, tipe: "desimal", kunci: des(h), waktu: 24 + 5 * pj(Math.max(a, b) / satuan), langkah: [`Luruskan komanya${geser ? ", lalu tambahkan 0 supaya sama panjang" : ""}: ${w(a)} ${o} ${w(b)}.`, `Hitung seperti bilangan biasa: ${f(a / satuan)} ${o} ${f(b / satuan)} = ${f(c.kunci)}.`, `Pasang komanya kembali: ${des(h)}.`], susun: susun([["", w(a)], [o, w(b)], ["", w(h)]], [1]), tip: "Koma harus lurus dengan koma.",
+      salah: [keliru > 0 ? X(des(keliru), "Koma tidak lurus", "Luruskan komanya dulu, bukan angka paling belakangnya.") : null, X(des(h * 10), "Letak koma", "Angkanya sudah tepat. Periksa lagi letak komanya."), X(des(plus ? Math.abs(a - b) : a + b), "Salah tanda", plus ? "Itu hasil pengurangan. Soalnya penjumlahan." : "Itu hasil penjumlahan. Soalnya pengurangan.")] }); };
+  const desKali = () => { const [p, n] = lv(DES), x = tk() === 1 && untung(.3) ? ri(2, 9) : sepersepuluh(p), y = sepersepuluh(n), h = x * y, c = x > 9 ? kaliBanyak(y, x) : { ...oKali1(y, x) }, [a, b] = untung(.5) ? [x, y] : [y, x];
+    return S({ besar: true, teks: `${des(a * 10)} × ${des(b * 10)}${TITIK}`, tipe: "desimal", kunci: des(h), waktu: 24 + biaya(y, "×", x), langkah: [`Hitung dulu tanpa koma: ${f(y)} × ${f(x)}.`, ...(x > 9 ? c.langkah : []), `${f(y)} × ${f(x)} = ${f(h)}.`, `Ada 1 + 1 = 2 angka di belakang koma, jadi hasilnya ${des(h)}${h % 10 ? "" : " (angka 0 di ujung tidak perlu ditulis)"}.`], susun: c.susun, tip: "Hitung tanpa koma dulu, lalu jumlahkan banyak angka di belakang koma.",
+      salah: [X(des(h * 10), "Letak koma", "Hitung banyak angka di belakang koma dari kedua bilangan, lalu jumlahkan."), X(des(x * 10 + y * 10), "Kali tertukar tambah", "Tandanya kali, bukan tambah.")] }); };
+  const desBagi = () => { const [n, p] = lv(DES), [m, h] = sampai(() => { const v = n === 1 && untung(.4) ? ri(2, 9) : sepersepuluh(n), lo = Math.max(2, Math.ceil(10 ** (p + 1) / v)), hi = Math.floor((10 ** (p + 2) - 1) / v); return [v, lo > hi ? 0 : untung(.25) && hi >= 20 ? Math.max(1, Math.floor(ri(lo, hi) / 10)) * 10 : ri(lo, hi)]; }, ([v, k]) => k > 10 && pj(Math.floor(v * k / 100)) === p), a = m * h, c = caraBagi(a, m), w = `${f(Math.floor(a / 10))},${a % 10}`;
+    return S({ besar: true, teks: `${des(a)} ÷ ${des(m * 10)}${TITIK}`, tipe: "desimal", kunci: des(h * 10), waktu: 28 + 11 * pj(h) * pj(m), langkah: [`Jadikan pembaginya bilangan bulat: geser kedua koma satu tempat ke kanan menjadi ${w} ÷ ${m}.`, `Hitung dulu tanpa koma: ${f(a)} ÷ ${m}.`, ...c.langkah, `Bilangan yang dibagi punya 1 angka di belakang koma, jadi ${f(h)} menjadi ${des(h * 10)}.`], susun: c.susun, tip: "Geser koma keduanya sama banyak sampai pembaginya bulat.",
+      salah: [X(des(h * 100), "Letak koma", "Koma kedua bilangan harus digeser sama banyak."), X(des(h), "Letak koma", "Koma kedua bilangan harus digeser sama banyak.")] }); };
+  const runtunD = () => { const [p, n, b] = lv([[1, 1, 3], [2, 1, 3], [2, 2, 3], [3, 2, 3], [2, 2, 4]]); return rangkai(() => [acakDes(p), ...Array.from({ length: b - 1 }, () => [pil(["+", "−"]), acakDes(n)]).flat()], RUNTUN, true); };
+  const runtunDK = () => { const [lo, hi] = lv([[2, 9], [11, 49], [51, 199], [201, 999]]); return rangkai(() => { const k = ri(lo, hi), b = ri(2, 19), c = ri(2, 9), n = ri(2, 9); return pil([[k * 10, "×", b * 10, "×", n * 100], [c * n * 10, "×", k * 10, "÷", c * 10], [b * n * 10, "÷", b * 10, "×", k * 10], [k * b * n, "÷", b * 10, "÷", n * 100]]); }, RUNTUN, true); };
+  const gabungD = () => { const n = lv([2, 3, 4]), suku = () => { const m = ri(2, 25), k = ri(2, 99); return pil([() => [ri(21, 599) * 10], () => [ri(11, 99) * 10, "×", m * 10], () => [m * k, "÷", m * 10]])(); };
+    return rangkai(() => sampai(() => { let t = suku(); while (t.length < 2 * n + 1) t = [...t, pil(["+", "−"]), ...suku()]; return t; }, (t) => t.length === 2 * n + 1 && t.some((x) => x === "×" || x === "÷") && t.some((x) => x === "+" || x === "−")), { awal: DULU, tip: DULU, salah: (tok, b, hit) => [kiriKanan(tok, hit), "Urutan operasi keliru", "Kali dan bagi dikerjakan lebih dulu, walaupun letaknya di belakang."] }, true); };
+
   /* Nomor urut dipakai di soal dan kemajuan yang tersimpan, jadi materi baru selalu ditambahkan di belakang. */
   const L = (nama, buat, n) => [nama, [buat], undefined, { n }];
   Soal.tambahKelas(KELAS, [{ nama: "Hitung dasar", ikon: "+", lencana: "⚔️", level: [
@@ -124,5 +146,7 @@
     L("Operasi gabungan", gabungan, 3), L("Pecahan berpenyebut sama", pecSama, 6), L("Tambah dan kurang pecahan", pecBeda, 5), L("Kali dan bagi pecahan", pecKaliBagi, 5),
     L("Tambah dan kurang bilangan negatif", negTK, 10), L("Kali dan bagi bilangan negatif", negKB, 10),
     L("Tambah dan kurang beruntun", runtunTK, 9), L("Kali dan bagi beruntun", runtunKB, 7), L("Pecahan berpenyebut sama beruntun", runtunPS, 5),
-    L("Tambah dan kurang pecahan beruntun", runtunPT, 4), L("Kali dan bagi pecahan beruntun", runtunPK, 4), L("Tambah dan kurang bilangan negatif beruntun", runtunNT, 4), L("Kali dan bagi bilangan negatif beruntun", runtunNK, 3)] }]);
+    L("Tambah dan kurang pecahan beruntun", runtunPT, 4), L("Kali dan bagi pecahan beruntun", runtunPK, 4), L("Tambah dan kurang bilangan negatif beruntun", runtunNT, 4), L("Kali dan bagi bilangan negatif beruntun", runtunNK, 3),
+    L("Penjumlahan desimal", () => desTK(true), 10), L("Pengurangan desimal", () => desTK(false), 10), L("Tambah dan kurang desimal beruntun", runtunD, 5), L("Perkalian desimal", desKali, 10), L("Pembagian desimal", desBagi, 7),
+    L("Kali dan bagi desimal beruntun", runtunDK, 4), L("Operasi gabungan desimal", gabungD, 3)] }]);
 })(typeof module !== "undefined" ? require("./soal.js") : Soal);

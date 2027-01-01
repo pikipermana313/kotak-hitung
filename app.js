@@ -1,7 +1,7 @@
 /* Tampilan dan alur. Semua data tersimpan di perangkat (localStorage), tanpa server. */
 "use strict";
 (() => {
-  const VERSI = 24;   // harus sama dengan angka VERSI di sw.js
+  const VERSI = 25;   // harus sama dengan angka VERSI di sw.js
   const T = Soal.TINGKAT, PER_LEVEL = 10, KUNCI = "kotak-hitung-v1", app = document.getElementById("app");
   const WARNA = ["#2F6FDE", "#D6452F", "#15895A", "#8246C9", "#C25A00", "#0A7F95", "#C72E77", "#5C7A12"];
   const KELAS = [3, 4, 5, 6], DASAR = T.findIndex((x) => x.kelas === 9), daftarT = (k) => T.map((_, i) => i).filter((i) => T[i].kelas === k), warna = (t) => WARNA[daftarT(T[t].kelas).indexOf(t) % WARNA.length];
@@ -379,7 +379,7 @@
 
   /* ---------- survival: satu jalur berisi semua level dari semua materi dasar. Nyawa berlaku per level, bos di nomor terakhir, level yang sudah lulus tidak diulang ---------- */
   const HADIAH = { nyawa: ["❤️", "Tambah nyawa", "Nyawamu bertambah 1 di level berikutnya"], perisai: ["🛡️", "Perisai", "Menahan 1 jawaban salah"], beku: ["🧊", "Bekukan waktu", "Hentikan waktu untuk 1 soal"], buang: ["🗑️", "Buang soal", "Ganti soal yang terlalu sulit"] };
-  const URUT = [0, 1, 2, 12, 3, 4, 5, 13, 6, 7, 14, 8, 15, 9, 16, 10, 17, 11, 18], dasarL = (l) => T[DASAR].level[l], banyakLv = (l) => dasarL(l)[3].n, semuaLv = URUT.reduce((a, l) => a + banyakLv(l), 0);
+  const URUT = [0, 1, 2, 12, 3, 4, 5, 13, 6, 7, 14, 8, 15, 9, 16, 10, 17, 11, 18, 19, 20, 21, 22, 23, 24, 25], dasarL = (l) => T[DASAR].level[l], banyakLv = (l) => dasarL(l)[3].n, semuaLv = URUT.reduce((a, l) => a + banyakLv(l), 0);
   const lulusKe = (l, tk) => D.lulusS[`${l}-${tk}`] || 0, lulusMateri = (l) => TINGKATAN.filter((tk) => tk <= banyakLv(l) && lulusKe(l, tk)).length;
   const aktifSurv = () => D.surv && D.surv.v === 2 && !D.surv.usai ? D.surv : null, namaLv = (l, tk) => `${dasarL(l)[0]} level ${tk}`;
   /* Level berikutnya yang belum lulus. Jalur: dari awal semua materi. Satu materi: hanya level sesudahnya di materi itu. */
@@ -600,7 +600,7 @@
     kelas: (v) => { buka = ""; D.kelas = +v; gantiSuasana(); },
     suara: () => { D.suara = !D.suara; simpan(); hBeranda(); bunyi(BENAR); },
     fokus: (v) => { M.f = +v; segar(); }, pindah: () => { M.f = 1 - M.f; segar(); },
-    angka: (v) => { let x = M.v[M.f]; if (v === ",") { if (x.includes(",")) return; x = (x || "0") + ","; } else { if (x.replace(/[,-]/g, "").length >= 9) return; x = (x === "0" ? "" : x === "-0" ? "-" : x) + v; } M.v[M.f] = x; segar(); },
+    angka: (v) => { let x = M.v[M.f]; if (v === ",") { if (x.includes(",")) return; x = (x || "0") + ","; } else { if (x.replace(/[,-]/g, "").length >= (M.q.tipe === "desimal" ? 10 : 9)) return; x = (x === "0" ? "" : x === "-0" ? "-" : x) + v; } M.v[M.f] = x; segar(); },
     tanda: () => { const x = M.v[M.f]; M.v[M.f] = x.startsWith("-") ? x.slice(1) : "-" + x; segar(); },
     hapus: () => { M.v[M.f] = M.v[M.f].slice(0, -1); segar(); }, kosong: () => { M.v[M.f] = ""; segar(); },
     pilih: (v) => { M.pil = v; segar(); }, ambil: (v) => { M.urut.push(+v); segar(); }, ulang: () => { M.urut = []; segar(); },
