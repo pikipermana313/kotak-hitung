@@ -2,12 +2,12 @@
 "use strict";
 const Dunia = (() => {
   const DATA = {
-    3: { nama: "Hutan Ajaib", ikon: "🌳", warna: "#1F7A3D", lempar: "🍎", percik: "🦋", monster: ["Lumuti", "Jamurin", "Durian", "Kumbi", "Daunyo", "Rantingo", "Kodoki"] },
-    4: { nama: "Laut Biru", ikon: "🌊", warna: "#0B6BA8", lempar: "🐚", percik: "🐟", monster: ["Gurito", "Uburi", "Kepito", "Buntalo", "Siripan", "Karangi", "Bintago", "Ombaki"] },
-    5: { nama: "Lembah Dinosaurus", ikon: "🌋", warna: "#B4470F", lempar: "🥥", percik: "🦴", monster: ["Rexo", "Laviro", "Batubi", "Taringo", "Cakari", "Magmo", "Tulango", "Geramo"] },
-    6: { nama: "Luar Angkasa", ikon: "🚀", warna: "#5B3FC4", lempar: "⭐", percik: "✨", monster: ["Zorgi", "Plutoni", "Komeko", "Neboli", "Galaksa", "Meteo", "Orbito"] },
-    arena: { nama: "Arena Tantangan", ikon: "🚦", warna: "#0A6E6A", lempar: "🎈", percik: "🎉", monster: ["Jagoru", "Kubiko", "Penjagi", "Robomo", "Gembulo", "Tantango", "Halango", "Seruni"] },
-    bola: { nama: "Stadion Bola", ikon: "⚽", warna: "#1B4F9C", lempar: "⚽", percik: "⚽", monster: ["Tangkapi", "Kipero", "Sarungo", "Lompati", "Tepiso", "Gawango", "Jaringo", "Pelukbo"] },
+    3: { nama: "Hutan Ajaib", ikon: "🌳", warna: "#1F7A3D", percik: "🦋", monster: ["Lumuti", "Jamurin", "Durian", "Kumbi", "Daunyo", "Rantingo", "Kodoki"] },
+    4: { nama: "Laut Biru", ikon: "🌊", warna: "#0B6BA8", percik: "🐟", monster: ["Gurito", "Uburi", "Kepito", "Buntalo", "Siripan", "Karangi", "Bintago", "Ombaki"] },
+    5: { nama: "Lembah Dinosaurus", ikon: "🌋", warna: "#B4470F", percik: "🦴", monster: ["Rexo", "Laviro", "Batubi", "Taringo", "Cakari", "Magmo", "Tulango", "Geramo"] },
+    6: { nama: "Luar Angkasa", ikon: "🚀", warna: "#5B3FC4", percik: "✨", monster: ["Zorgi", "Plutoni", "Komeko", "Neboli", "Galaksa", "Meteo", "Orbito"] },
+    arena: { nama: "Arena Tantangan", ikon: "🚦", warna: "#0A6E6A", percik: "🎉", monster: ["Jagoru", "Kubiko", "Penjagi", "Robomo", "Gembulo", "Tantango", "Halango", "Seruni"] },
+    bola: { nama: "Stadion Bola", ikon: "⚽", warna: "#1B4F9C", percik: "⚽", monster: ["Tangkapi", "Kipero", "Sarungo", "Lompati", "Tepiso", "Gawango", "Jaringo", "Pelukbo"] },
   };
   const ulang = (n, fn) => Array.from({ length: n }, (_, i) => fn(i)).join("");
   const awan = (x, y, s = 1) => `<g class="awan" fill="#fff" opacity=".92"><ellipse cx="${x}" cy="${y}" rx="${26 * s}" ry="${11 * s}"/><circle cx="${x - 9 * s}" cy="${y - 8 * s}" r="${11 * s}"/><circle cx="${x + 9 * s}" cy="${y - 6 * s}" r="${9 * s}"/></g>`;
@@ -101,6 +101,15 @@ const Dunia = (() => {
       : ['<path d="M46 76q14 14 28 0" stroke="#2A2347" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M52 80l4 7l4 -5z" fill="#fff" stroke="#2A2347" stroke-width="1.6"/>', '<path d="M44 78h32q-3 13 -16 13t-16 -13z" fill="#5A1F3D" stroke="#2A2347" stroke-width="3" stroke-linejoin="round"/><path d="M50 79l4 6l4 -6zM62 79l4 6l4 -6z" fill="#fff"/>', '<circle cx="60" cy="82" r="6" fill="#5A1F3D" stroke="#2A2347" stroke-width="3"/>'][n % 3];
     return `<svg class="monster" viewBox="0 0 120 120" aria-hidden="true"><ellipse cx="60" cy="112" rx="34" ry="5" fill="#000" opacity=".16"/>${HIAS[(n + (n >> 2)) % 4](c)}<path d="${BADAN[n % 5]}" fill="${c}" stroke="#2A2347" stroke-width="3.5" stroke-linejoin="round"/><ellipse cx="60" cy="86" rx="25" ry="15" fill="${c2}" opacity=".75"/><circle cx="33" cy="70" r="5" fill="#fff" opacity=".35"/><circle cx="87" cy="70" r="5" fill="#fff" opacity=".35"/>${m}${mulut}</svg>`;
   }
-  return { DATA, GW, latar, monster, pemain, penalti, tantangan };
+  /* Adegan saat jawaban benar (0) dan salah (1) untuk tema tanpa permainan sendiri. Tiap adegan: [teriakan, pemain tambahan]. Geraknya di gaya.css: .ak-<tema><b|s><nomor>. */
+  const fx = (daftar) => daftar.map((x, i) => `<i class="fx f${i + 1}">${x}</i>`).join("");
+  const AKSI = {
+    3: [[["Bruk!", ["🌳", "🍎", "🍎", "🍎"]], ["Tumbuh!", ["🌰", "🌻", "🦋", "🦋"]]], [["Hihi, kena pohon!", ["🌳", "🍎"]], ["Awas, ada lebah!", ["🐝", "🐝", "🐝"]]]],
+    4: [[["Byuuur!", ["🌊", "🐟"]], ["Blup blup!", ["", "🫧", "🫧"]]], [["Kena tintaku!", ["", "", "", ""]], ["Terbawa arus!", ["🌀", "🐟", "🐠"]]]],
+    5: [[["GRAAAR!", ["🦖", "💨"]], ["BUUUM!", ["☄️", "☄️", "☄️", "🔥"]]], [["Telurnya menetas!", ["🥚", "🐣", "💛"]], ["Tanahnya bergetar!", ["🦕", "🪨", "🪨"]]]],
+    6: [[["PIIIU!", ["", "✨", "✨"]], ["Diangkut!", ["", "🛸"]]], [["Ups, melayang!", ["⭐", "✨", "⭐"]], ["Perisaiku menyala!", ["", "⭐"]]]],
+  };
+  const aksi = (k, salah, v) => { const a = (AKSI[k] || AKSI[3])[salah ? 1 : 0][v]; return { kelas: `ak-${AKSI[k] ? k : 3}${salah ? "s" : "b"}${v}`, kata: a[0], isi: fx(a[1]) }; };
+  return { aksi, DATA, GW, latar, monster, pemain, penalti, tantangan };
 })();
 if (typeof module !== "undefined") module.exports = Dunia;
