@@ -4,7 +4,7 @@ Latihan matematika SD kelas 3 sampai 6, dengan pembahasan langkah demi langkah.
 Berjalan tanpa server dan bisa dipakai tanpa internet. Kemajuan hanya tersimpan di perangkat yang dipakai; cadangannya bisa dibuat dan dipulihkan di "Halaman kakak".
 
 Setiap level punya tingkat Mudah, Sedang, dan Sulit. Ada juga Ujian (20 soal, 30 menit) dan Hitung cepat (60 detik).
-Tema bisa dipilih di beranda: dunia sesuai kelas, atau Sepak bola (benar = gol, salah = tidak gol).
+Tema (Hutan, Laut, Dinosaurus, Luar Angkasa, Sepak bola) dipilih di beranda dan bisa dipakai di kelas mana saja. Sebelum anak memilih, tema mengikuti kelas.
 
 Pasang di Android: buka alamatnya di Chrome, ketuk ⋮, lalu "Tambahkan ke layar utama".
 

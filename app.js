@@ -1,7 +1,7 @@
 /* Tampilan dan alur. Semua data tersimpan di perangkat (localStorage), tanpa server. */
 "use strict";
 (() => {
-  const VERSI = 8;   // harus sama dengan angka VERSI di sw.js
+  const VERSI = 9;   // harus sama dengan angka VERSI di sw.js
   const T = Soal.TINGKAT, PER_LEVEL = 10, KUNCI = "kotak-hitung-v1", app = document.getElementById("app");
   const WARNA = ["#2F6FDE", "#D6452F", "#15895A", "#8246C9", "#C25A00", "#0A7F95", "#C72E77", "#5C7A12"];
   const KELAS = [...new Set(T.map((x) => x.kelas))].sort(), daftarT = (k) => T.map((_, i) => i).filter((i) => T[i].kelas === k), warna = (t) => WARNA[daftarT(T[t].kelas).indexOf(t) % WARNA.length];
@@ -21,12 +21,14 @@
   const terbuka = (t, l, tk) => tk === 1 || !!D.bintang[dgnTk(t, l, tk - 1)];
   const judul = (k) => `${lvl(k)[0]}${tkDari(k) > 1 ? ` (${TK[tkDari(k)]})` : ""}`;
   const nilaiDari = (b, s) => Math.round(b / (b + s) * 100);
-  const nomorMonster = (k) => { const [t, l] = pecah(k); return t * 3 + l + (tkDari(k) - 1) * 5; }, bola = () => D.tema === "bola", dunia = (k = D.kelas) => bola() ? "bola" : k, namaMonster = (k) => { const n = Dunia.DATA[dunia(kelasDari(k))].monster; return n[nomorMonster(k) % n.length]; };
+  const nomorMonster = (k) => { const [t, l] = pecah(k); return t * 3 + l + (tkDari(k) - 1) * 5; }, bola = () => D.tema === "bola", dunia = (k = D.kelas) => Dunia.DATA[D.tema] ? D.tema : k,   // belum memilih tema: ikut kelas
+     namaMonster = (k) => { const n = Dunia.DATA[dunia(kelasDari(k))].monster; return n[nomorMonster(k) % n.length]; };
   const tamat = (t) => T[t].level.every((_, l) => D.bintang[`${t}-${l}`]);
   const berikut = (k) => { const [t, l] = pecah(k), tk = tkDari(k), d = daftarT(T[t].kelas), n = d[d.indexOf(t) + 1], x = l + 1 < T[t].level.length ? [t, l + 1] : n == null ? null : [n, 0]; return x && dgnTk(...x, terbuka(...x, tk) ? tk : 1); };
-  const kelasDari = (k) => T[pecah(k)[0]].kelas, pilKelas = () => `<div class="kls" role="group" aria-label="Pilih kelas">${KELAS.map((k) => `<button type="button" data-a="kelas" data-v="${k}" class="${k === D.kelas ? "on" : ""}" aria-pressed="${k === D.kelas}"><span aria-hidden="true">${Dunia.DATA[k].ikon}</span>Kelas ${k}</button>`).join("")}</div>`;
+  const kelasDari = (k) => T[pecah(k)[0]].kelas, pilKelas = () => `<div class="kls" role="group" aria-label="Pilih kelas">${KELAS.map((k) => `<button type="button" data-a="kelas" data-v="${k}" class="${k === D.kelas ? "on" : ""}" aria-pressed="${k === D.kelas}"><small>Kelas</small><b>${k}</b></button>`).join("")}</div>`;
   const suasana = () => { document.body.dataset.dunia = dunia(); const m = document.querySelector("meta[name=theme-color]"); if (m) m.content = Dunia.DATA[dunia()].warna; };
-  const pilTema = () => `<div class="tema" role="group" aria-label="Pilih tema">${[["dunia", Dunia.DATA[D.kelas].ikon, Dunia.DATA[D.kelas].nama], ["bola", "⚽", "Sepak bola"]].map(([v, i, n]) => `<button type="button" data-a="tema" data-v="${v}" class="${v === D.tema ? "on" : ""}" aria-pressed="${v === D.tema}"><span aria-hidden="true">${i}</span>${n}</button>`).join("")}</div>`;
+  const TEMA = { 3: "Hutan", 4: "Laut", 5: "Dino", 6: "Planet", bola: "Bola" };
+  const pilTema = () => `<div class="tema" role="group" aria-label="Pilih tema">${Object.entries(TEMA).map(([v, n]) => { const ya = v === String(dunia()); return `<button type="button" data-a="tema" data-v="${v}" class="${ya ? "on" : ""}" aria-pressed="${ya}"><span aria-hidden="true">${Dunia.DATA[v].ikon}</span>${n}</button>`; }).join("")}</div>`;
   const jagoHtml = (id = "") => `<span class="jago ${bola() ? "pmn" : ""}" ${id} aria-hidden="true">${bola() ? Dunia.pemain(D.ava) : D.ava}</span>`;
   const pergi = (h) => { if (location.hash === h) tampil(); else location.hash = h; };
 
@@ -347,7 +349,7 @@
     const aman = (v) => { if (typeof v === "string") { if (!Soal.htmlAman(v)) throw 0; } else if (v && typeof v === "object") for (const [k, y] of Object.entries(v)) { if (/[<>"=]|^__proto__$/.test(k)) throw 0; aman(y); } };
     const { nama, ...lain } = x.data; aman(lain);
     for (const k of Object.keys(a)) { const v = x.data[k]; if (v == null) continue; if (k === "capai" ? typeof v !== "object" : typeof v !== typeof (a[k] ?? {}) || Array.isArray(v) !== Array.isArray(a[k])) throw 0; d[k] = v; }
-    d.nama = String(d.nama).slice(0, 20); if (!AVA.includes(d.ava)) d.ava = AVA[0]; if (!KELAS.includes(d.kelas)) d.kelas = 4; if (d.tema !== "bola") d.tema = "dunia"; d.ujian = null; d.capai = d.capai || {};
+    d.nama = String(d.nama).slice(0, 20); if (!AVA.includes(d.ava)) d.ava = AVA[0]; if (!KELAS.includes(d.kelas)) d.kelas = 4; if (!Object.keys(Dunia.DATA).includes(d.tema)) d.tema = "dunia"; d.ujian = null; d.capai = d.capai || {};
     for (const o of [d.bintang, d.nilai]) for (const k in o) if (!/^\d+-\d+(-[23])?$/.test(k) || !lvl(k) || !Number.isFinite(o[k])) delete o[k];
     for (const o of [d.stat, d.jalan, d.ingat]) for (const k in o) if (!/^\d+-\d+(-[23])?$/.test(k) || !lvl(k) || !o[k] || typeof o[k] !== "object") delete o[k];
     for (const k in d.rekor) if (!Number.isFinite(d.rekor[k])) delete d.rekor[k];
