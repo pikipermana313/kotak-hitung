@@ -1,13 +1,13 @@
 /* Tampilan dan alur. Semua data tersimpan di perangkat (localStorage), tanpa server. */
 "use strict";
 (() => {
-  const VERSI = 26;   // harus sama dengan angka VERSI di sw.js
+  const VERSI = 27;   // harus sama dengan angka VERSI di sw.js
   const T = Soal.TINGKAT, PER_LEVEL = 10, KUNCI = "kotak-hitung-v1", app = document.getElementById("app");
   const WARNA = ["#2F6FDE", "#D6452F", "#15895A", "#8246C9", "#C25A00", "#0A7F95", "#C72E77", "#5C7A12"];
   const KELAS = [3, 4, 5, 6], DASAR = T.findIndex((x) => x.kelas === 9), daftarT = (k) => T.map((_, i) => i).filter((i) => T[i].kelas === k), warna = (t) => WARNA[daftarT(T[t].kelas).indexOf(t) % WARNA.length];
   const AVA = ["🦊", "🐯", "🐼", "🦖", "🐙", "🦉"];
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-  const awal = () => ({ nama: "", ava: AVA[0], suara: true, bintang: {}, stat: {}, label: {}, hari: {}, salah: [], jalan: {}, ingat: {}, capai: null, perbaiki: {}, sempurna: {}, akhir: {}, nilai: {}, ujian: null, riwayat: {}, rekor: {}, surv: null, tanpaWaktu: false, rekorS: {}, lulusS: {}, aturS: { nyawa: 3, soal: 10 }, bos: 0, skema: 2, cepat: { op: "kali", tk: 1 }, tema: "dunia", kelas: 4, id: 1 });
+  const awal = () => ({ nama: "", ava: AVA[0], suara: true, bintang: {}, stat: {}, label: {}, hari: {}, salah: [], jalan: {}, ingat: {}, ingatC: [], capai: null, perbaiki: {}, sempurna: {}, akhir: {}, nilai: {}, ujian: null, riwayat: {}, rekor: {}, surv: null, tanpaWaktu: false, rekorS: {}, lulusS: {}, aturS: { nyawa: 3, soal: 10 }, bos: 0, skema: 2, cepat: { op: "kali", tk: 1 }, tema: "dunia", kelas: 4, id: 1 });
   /* Sampai versi 9 hanya ada 3 tingkat (kunci "t-l", "t-l-2", "t-l-3"). Sekarang 10: Mudah menjadi 1-3, Sedang 4-6, Sulit 7-9. */
   function pindahSkema(d) {
     if (!d || typeof d !== "object" || d.skema === 2) return d;
@@ -24,6 +24,9 @@
     d.skema = 2; return d;
   }
   let D; try { D = Object.assign(awal(), pindahSkema(JSON.parse(localStorage.getItem(KUNCI) || "{}"))); } catch (e) { D = awal(); }
+  // Sampai versi 26 tiap tingkat punya ingatan soal sendiri. Sekarang digabung per level.
+  const gabungIngat = (d) => { for (const k of Object.keys(d.ingat || {})) { const [t, l, n] = k.split("-"); if (!n) continue; const a = `${t}-${l}`; d.ingat[a] = [...new Set([...(d.ingat[a] || []), ...(Array.isArray(d.ingat[k]) ? d.ingat[k] : [])])].slice(-600); delete d.ingat[k]; } return d; };
+  gabungIngat(D);
   // Data sampai versi 4 hanya berisi kelas 4
   if (typeof D.akhir === "string") D.akhir = { 4: D.akhir };
   for (const x of ["perbaiki", "sempurna"]) if (typeof D[x] === "number") D[x] = { 4: D[x] };
@@ -150,7 +153,9 @@
     else { const j = D.jalan[k] = D.jalan[k] || { b: 0, s: 0, q: null }; D.akhir[D.kelas] = k; if (!j.q) j.q = soalBaru(); M.q = j.q; simpan(); }
     siap(); gLatihan();
   }
-  function soalBaru(g) { const [t, l] = pecah(M.k); return Soal.buatTingkat(t, l, g, D.ingat[M.k] = D.ingat[M.k] || [], tkDari(M.k)); }
+  /* Semua tingkat, ujian, dan Survival dari satu level berbagi satu ingatan, supaya soal yang sudah keluar di tingkat 1 tidak muncul lagi di tingkat 2. */
+  const ingatan = (t, l) => { const k = `${t}-${l}`; return D.ingat[k] = D.ingat[k] || []; };
+  function soalBaru(g) { const [t, l] = pecah(M.k); return Soal.buatTingkat(t, l, g, ingatan(t, l), tkDari(M.k)); }
   function siap() { M.fase = "soal"; M.bidik = M.jalur = null; M.tip = false; M.f = 0; M.v = ["", ""]; M.pil = null; M.urut = []; M.mulai = Date.now(); }
   const jawaban = () => { const q = M.q, [a, b] = M.v; if (q.tipe === "pilih") return M.pil; if (q.tipe === "urut") return M.urut.length === q.opsi.length ? M.urut.map((i) => q.opsi[i].v).join(";") : null; if (q.tipe === "sisa") return a && b ? `${a}|${b}` : null; if (q.tipe === "pecahan") return a && b ? `${a}/${b}` : null; return a && a !== "-" && !a.endsWith(",") ? a : null; };
   const ribu = (s) => { const [u, k] = s.split(","); return u.replace("-", "−").replace(/\B(?=(\d{3})+(?!\d))/g, ".") + (k == null ? "" : "," + k); };
@@ -284,7 +289,7 @@
   function mulaiUjian(tk) {
     const kocok = (x) => x.map((v) => [Math.random(), v]).sort((a, b) => a[0] - b[0]).map((v) => v[1]), per = kocok(daftarT(D.kelas)).map((t) => kocok(T[t].level.map((_, l) => [t, l]))), pilih = [];
     for (let i = 0; pilih.length < BANYAK; i++) for (const m of per) if (pilih.length < BANYAK && (m[i] || i > 9)) pilih.push(m[i % m.length]);   // bergiliran antar materi
-    D.ujian = { kelas: D.kelas, tk, mulai: Date.now(), akhir: Date.now() + MENIT * 60000, i: 0, soal: kocok(pilih).map(([t, l], i) => { const [r0, r1] = RUAS[tk], k = dgnTk(t, l, r0 + i % (r1 - r0 + 1)); return { k, q: Soal.buatTingkat(t, l, null, D.ingat[k] = D.ingat[k] || [], tkDari(k)), j: null, isi: null }; }) };
+    D.ujian = { kelas: D.kelas, tk, mulai: Date.now(), akhir: Date.now() + MENIT * 60000, i: 0, soal: kocok(pilih).map(([t, l], i) => { const [r0, r1] = RUAS[tk], k = dgnTk(t, l, r0 + i % (r1 - r0 + 1)); return { k, q: Soal.buatTingkat(t, l, null, ingatan(t, l), tkDari(k)), j: null, isi: null }; }) };
     simpan(); tampil();
   }
   function kerjakanUjian() {
@@ -334,7 +339,15 @@
   /* ---------- hitung cepat: 60 detik ---------- */
   const DETIK = 60, OP = { tambah: ["+", "Tambah"], kurang: ["−", "Kurang"], kali: ["×", "Kali"], bagi: ["÷", "Bagi"], campur: ["?", "Campur"] };
   const acakr = (a, b) => a + Math.floor(Math.random() * (b - a + 1)), pengali = (c) => Math.min(3, 1 + Math.floor(c / 5));
+  /* Soal hitung cepat yang paling lama tidak muncul. 3 + 5 dan 5 + 3 dianggap sama. */
   function soalCepat(op, tk) {
+    const nama = ([t]) => { const [a, o, b] = t.split(" "); return /[+×]/.test(o) && +a > +b ? b + o + a : a + o + b; }, C = D.ingatC; let pilih, tua = Infinity;
+    for (let i = 0; i < 40 && tua >= 0; i++) { const q = acakCepat(op, tk), u = C.lastIndexOf(nama(q)); if (u < tua) { pilih = q; tua = u; } }
+    if (tua >= 0) C.splice(tua, 1);
+    C.push(nama(pilih)); if (C.length > 300) C.shift();
+    return pilih;
+  }
+  function acakCepat(op, tk) {
     if (op === "campur") op = ["tambah", "kurang", "kali", "bagi"][acakr(0, 3)];
     const m = [0, 10, 20, 35, 50, 75, 100, 200, 300, 500, 1000][tk], ba = [0, 5, 5, 6, 8, 9, 10, 12, 15, 20, 25][tk], bb = [0, 5, 10, 10, 10, 10, 10, 10, 12, 12, 15][tk]; let a, b;
     if (op === "tambah") { a = acakr(tk < 3 ? 2 : Math.ceil(m / 10), m); b = acakr(2, m); return [`${a} + ${b}`, a + b]; }
@@ -416,7 +429,7 @@
   }
   function soalSurv(ganti) {
     const S = M.surv; if (ganti) S.q = null;
-    if (!S.q) { const k = S.k = dgnTk(DASAR, S.l, S.tk); S.q = Soal.buatTingkat(DASAR, S.l, null, D.ingat[k] = D.ingat[k] || [], S.tk); S.total = S.sisa = waktuSoal(S.q); S.baru = S.hp === S.hpm && !ganti; }
+    if (!S.q) { const k = S.k = dgnTk(DASAR, S.l, S.tk); S.q = Soal.buatTingkat(DASAR, S.l, null, ingatan(DASAR, S.l), S.tk); S.total = S.sisa = waktuSoal(S.q); S.baru = S.hp === S.hpm && !ganti; }
     M.k = S.k; M.q = S.q; M.beku = false; siap(); simpan(); gSurv(); jalanWaktu();
   }
   function jalanWaktu() {
@@ -482,6 +495,8 @@
     d.nama = String(d.nama).slice(0, 20); if (!AVA.includes(d.ava)) d.ava = AVA[0]; if (!KELAS.includes(d.kelas)) d.kelas = 4; if (!Object.keys(Dunia.DATA).includes(d.tema)) d.tema = "dunia"; d.ujian = d.surv = null; d.skema = 2; d.capai = d.capai || {};
     for (const o of [d.bintang, d.nilai]) for (const k in o) if (!/^\d+-\d+(-([2-9]|10))?$/.test(k) || !lvl(k) || !Number.isFinite(o[k])) delete o[k];
     for (const o of [d.stat, d.jalan, d.ingat]) for (const k in o) if (!/^\d+-\d+(-([2-9]|10))?$/.test(k) || !lvl(k) || !o[k] || typeof o[k] !== "object") delete o[k];
+    for (const k in d.ingat) if (!Array.isArray(d.ingat[k])) delete d.ingat[k];
+    gabungIngat(d); d.ingatC = d.ingatC.filter((x) => typeof x === "string").slice(-300);
     for (const k in d.rekor) if (!Number.isFinite(d.rekor[k])) delete d.rekor[k];
     for (const k in d.lulusS) { const [l, tk] = k.split("-").map(Number); if (!/^\d+-\d+$/.test(k) || !dasarL(l) || tk < 1 || tk > banyakLv(l) || ![1, 2, 3].includes(d.lulusS[k])) delete d.lulusS[k]; }
     d.aturS = { nyawa: [3, 5, 0].includes(d.aturS.nyawa) ? d.aturS.nyawa : 3, soal: [10, 15, 20].includes(d.aturS.soal) ? d.aturS.soal : 10 };

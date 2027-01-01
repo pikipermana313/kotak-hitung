@@ -295,22 +295,30 @@ const Soal = (() => {
   /* level = [nama, pembuat soal, {2: [...], 3: [...]}]. Bagian ketiga (di tingkat.js) menggantikan pembuat soal untuk tingkat Sedang dan Sulit. */
   const pembuat = (t, l, tk = 1) => { const L = TINGKAT[t].level[l]; return tk > 1 && L[2] && L[2][tk] || L[1]; };
   function buat(t, l, g, tk = 1) { const G = pembuat(t, l, tk); if (g == null || !G[g]) g = ri(0, G.length - 1); TKT = tk; let q; try { q = G[g](); } finally { TKT = 1; } q.g = g; return q; }
-  /* Sidik memakai angkanya saja: cerita berbeda dengan angka yang sama tetap dianggap soal yang sama. */
+  /* Sidik memakai angkanya saja, tanpa melihat urutan: cerita berbeda dengan angka yang sama, atau 3 × 7 dan 7 × 3, dianggap soal yang sama. */
   /* Pilih soal yang belum pernah keluar. ingatan = sidik soal lama (terbaru di belakang) dan ikut diperbarui.
      Kalau semua kemungkinan sudah pernah keluar, dipakai yang paling lama tidak muncul. */
-  const sidik = (q) => { const a = q.teks.replace(/<[^>]+>/g, " ").match(/\d[\d.,]*/g), s = (a ? a.join(" ") : q.teks) + "|" + q.kunci + "|" + (q.gambar || ""); let h = 5381; for (let i = 0; i < s.length; i++) h = (h * 33 ^ s.charCodeAt(i)) >>> 0; return h.toString(36); };
-  function buatBaru(t, l, g, ingatan, tk = 1) {
-    let pilih, urutan = Infinity;
-    for (let i = 0; i < 80 && urutan >= 0; i++) { const q = buat(t, l, g, tk), u = ingatan.lastIndexOf(sidik(q)); if (u < urutan) { pilih = q; urutan = u; } }
-    const s = sidik(pilih), ada = ingatan.indexOf(s);
-    if (ada >= 0) ingatan.splice(ada, 1);
-    ingatan.push(s); if (ingatan.length > 100) ingatan.shift();
+  const sidik = (q) => { const a = q.teks.replace(/<[^>]+>/g, " ").match(/\d[\d.,]*/g), s = (a ? a.sort().join(" ") : q.teks) + "|" + q.kunci + "|" + (q.gambar || ""); let h = 5381; for (let i = 0; i < s.length; i++) h = (h * 33 ^ s.charCodeAt(i)) >>> 0; return h.toString(36); };
+  const INGAT = 600, barusan = new WeakMap(), polos = (q) => q.teks.replace(/<[^>]+>/g, " "), rupa = (q) => ({ pola: polos(q).replace(/\d[\d.,]*/g, "#").replace(/\s+/g, " "), kunci: q.kunci, angka: (polos(q).match(/\d[\d.,]*/g) || []).filter((x) => x.length > 1) });
+  /* Nilai kecil = soal terpilih. Yang dihindari: pernah keluar (makin baru makin dihindari), bentuk kalimatnya sama dengan dua soal terakhir, lalu jawaban atau angkanya sama dengan empat soal terakhir. */
+  function pilihSegar(bikin, kali, ingatan, serupa) {
+    const akhir = barusan.get(ingatan) || [], n = ingatan.length, letak = new Map(ingatan.map((s, i) => [s, i])); let pilih, rp, sd, nilai = Infinity;
+    for (let i = 0; i < kali && nilai > 0; i++) {
+      const [q, jauh] = bikin(i); let v = jauh * 50; if (v >= nilai) continue;
+      const s = sidik(q), u = letak.get(s), r = rupa(q); if (u != null) v += u >= n - 40 ? 1000 + u : 30 + 60 * u / n;
+      akhir.forEach((x, k) => { if (!serupa && k < 2 && x.pola === r.pola) v += k ? 4 : 10; if (x.kunci === r.kunci && q.tipe !== "pilih") v += 3; if (r.angka.some((y) => x.angka.includes(y))) v += 2; });
+      if (v < nilai) { pilih = q; rp = r; sd = s; nilai = v; }
+    }
+    const ada = ingatan.indexOf(sd); if (ada >= 0) ingatan.splice(ada, 1);
+    ingatan.push(sd); while (ingatan.length > INGAT) ingatan.shift();
+    barusan.set(ingatan, [rp, ...akhir].slice(0, 4));
     return pilih;
   }
+  const buatBaru = (t, l, g, ingatan, tk = 1) => pilihSegar(() => [buat(t, l, g, tk), 0], 80, ingatan, g != null);
   /* Sepuluh tingkat. Bobot soal dihitung dari besar angka, banyak langkah, dan panjang cerita. Contoh soal dari ketiga kelompok
      pembuat (Mudah, Sedang, Sulit) diurutkan menjadi satu tangga, lalu tiap tingkat mengambil ruasnya sendiri. */
   const bobot = (q) => { const s = (q.teks + " " + q.kunci).replace(/<[^>]+>/g, " ").replace(/(\d)\.(?=\d{3})/g, "$1"); let b = q.langkah.length * .7 + (q.teks.length > 90 ? 1 : 0); for (const m of s.matchAll(/\d+/g)) b += Math.log10(1 + +m[0]); return b; };
-  const INGAT = 200, DARI = [[1], [1], [1], [1, 2], [1, 2], [2], [2, 3], [2, 3], [3], [3], [3]], tangga = {}, kelompok = (n) => Math.min(3, Math.ceil(n / 3));
+  const DARI = [[1], [1], [1], [1, 2], [1, 2], [2], [2, 3], [2, 3], [3], [3], [3]], tangga = {}, kelompok = (n) => Math.min(3, Math.ceil(n / 3));
   function ruas(t, l, n) {
     const k = `${t}-${l}`, P = tangga[k] = tangga[k] || [1, 2, 3].flatMap((tk) => Array.from({ length: 120 }, () => bobot(buat(t, l, null, tk)))).sort((x, y) => x - y), di = (x) => P[Math.round(Math.max(0, Math.min(1, x)) * 359)];
     return [n === 1 ? -Infinity : di((n - 1) / 10 - .05), n === 10 ? Infinity : di(n / 10 + .08)];
@@ -318,16 +326,8 @@ const Soal = (() => {
   function buatTingkat(t, l, g, ingatan, n = 1) {
     if (TINGKAT[t].kelas === 9) return buatBaru(t, l, g, ingatan, n);   // materi Survival (dasar.js) punya sepuluh anak tangga sendiri
     if (g != null) return buatBaru(t, l, g, ingatan, kelompok(n));   // soal serupa: jenisnya sudah ditentukan
-    const [a, b] = ruas(t, l, n), D = DARI[n]; let pilih, nilai = Infinity;
-    for (let i = 0; i < 140 && nilai > 0; i++) {
-      const tk = D[i % D.length], q = buat(t, l, null, tk), w = bobot(q), jauh = w < a ? a - w : w > b ? w - b : 0;
-      if (jauh * 50 >= nilai) continue;
-      const u = ingatan.lastIndexOf(sidik(q)), baru = u >= ingatan.length - 24 && u >= 0, v = jauh * 50 + (baru ? 1000 + u : u >= 0 ? 30 + u / 100 : 0); if (v < nilai) { pilih = q; nilai = v; }
-    }
-    const s = sidik(pilih), ada = ingatan.indexOf(s);
-    if (ada >= 0) ingatan.splice(ada, 1);
-    ingatan.push(s); if (ingatan.length > INGAT) ingatan.shift();
-    return pilih;
+    const [a, b] = ruas(t, l, n), D = DARI[n];
+    return pilihSegar((i) => { const q = buat(t, l, null, D[i % D.length]), w = bobot(q); return [q, w < a ? a - w : w > b ? w - b : 0]; }, 140, ingatan);
   }
   function diagnosa(q, j) {
     const x = q.salah.find((s) => sama(q.tipe, s.j, j));

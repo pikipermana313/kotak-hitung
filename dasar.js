@@ -14,22 +14,23 @@
 
   /* ---------- tambah, kurang, kali, bagi ---------- */
   const PASANG = [[1, 1], [2, 1], [2, 2], [3, 1], [3, 2], [3, 3], [4, 1], [4, 2], [4, 3], [4, 4]];
-  const tambah = () => { const [m, n] = lv(PASANG), a = digit(m), b = digit(n); return untung(.5) ? op1(a, "+", b, oTambah(a, b)) : op1(b, "+", a, oTambah(b, a)); };
-  const kurang = () => { const [m, n] = lv(PASANG), [a, b] = sampai(() => [digit(m), digit(n)], ([x, y]) => x > y); return op1(a, "−", b, oKurang(a, b)); };
+  /* Level 1 sedikit lebih lebar dari satu angka (sampai 20), karena satu angka saja hanya punya sekitar 30 soal dan cepat berulang. */
+  const tambah = () => { const [m, n] = lv(PASANG), a = tk() === 1 ? ri(2, 19) : digit(m), b = digit(n); return untung(.5) ? op1(a, "+", b, oTambah(a, b)) : op1(b, "+", a, oTambah(b, a)); };
+  const kurang = () => { const [m, n] = lv(PASANG), [a, b] = sampai(() => [tk() === 1 ? ri(3, 20) : digit(m), digit(n)], ([x, y]) => x > y); return op1(a, "−", b, oKurang(a, b)); };
   const kaliBanyak = (a, b) => {
     const d = String(b).split("").reverse().map(Number), p = d.map((x, i) => a * x * 10 ** i), h = p.reduce((x, y) => x + y), n = p.length;
     return { kunci: h, cek: h, dekat: 1, langkah: [...d.map((x, i) => `Kalikan dengan ${TEMPAT[i]}: ${f(a)} × ${f(x * 10 ** i)} = ${f(p[i])}.`), `Jumlahkan: ${p.map(f).join(" + ")} = ${f(h)}.`],
       susun: susun([["", String(a)], ["×", String(b)], ...p.map((x, i) => [i === n - 1 ? "+" : "", String(x)]), ["", String(h)]], [1, n + 1]), tip: `Kalikan dengan satuan dulu, lalu ${n > 3 ? "puluhan, ratusan, dan ribuan" : n > 2 ? "puluhan dan ratusan" : "puluhan"}, kemudian jumlahkan.`,
       salah: [X(d.reduce((x, y) => x + a * y, 0), "Lupa menggeser baris", "Baris puluhan digeser satu tempat ke kiri, baris ratusan dua tempat."), X(p[0], "Perkalian belum lengkap", "Semua angka pengali harus ikut dikalikan."), X(a + b, "Kali tertukar tambah", "Tandanya kali, bukan tambah.")] };
   };
-  const kali = () => { const [m, n] = lv(PASANG), a = sampai(() => digit(m), (x) => m === 1 || x % 10), b = sampai(() => digit(n), (x) => n === 1 || x % 10);
+  const kali = () => { const [m, n] = lv(PASANG), a = sampai(() => digit(m), (x) => m === 1 || x % 10), b = sampai(() => tk() === 1 ? ri(2, 15) : digit(n), (x) => n === 1 || x % 10);
     if (n > 1) return op1(a, "×", b, kaliBanyak(a, b));
-    return m === 1 ? op1(a, "×", b, { kunci: a * b, langkah: [`${a} × ${b} artinya ${a} kelompok berisi ${b}.`, `${Array(a).fill(b).join(" + ")} = ${a * b}.`], tip: `Ingat perkalian ${b}.`, salah: [X(a + b, "Kali tertukar tambah", "Tandanya kali, bukan tambah."), X((a + 1) * b, "Kurang/lebih satu kelompok", `Jawabanmu kelebihan satu kelompok ${b}.`), X((a - 1) * b, "Kurang/lebih satu kelompok", `Jawabanmu kurang satu kelompok ${b}.`)] }) : op1(a, "×", b, oKali1(a, b)); };
+    return m === 1 ? op1(a, "×", b, { kunci: a * b, langkah: [`${a} × ${b} artinya ${a} kelompok berisi ${b}.`, `${Array(a).fill(b).join(" + ")} = ${a * b}.`], tip: `Ingat perkalian ${b > 10 ? a : b}.`, salah: [X(a + b, "Kali tertukar tambah", "Tandanya kali, bukan tambah."), X((a + 1) * b, "Kurang/lebih satu kelompok", `Jawabanmu kelebihan satu kelompok ${b}.`), X((a - 1) * b, "Kurang/lebih satu kelompok", `Jawabanmu kurang satu kelompok ${b}.`)] }) : op1(a, "×", b, oKali1(a, b)); };
   /* [angka bilangan yang dibagi, angka pembagi, hasil terbesar] */
   const BAGI = [[1, 1, 9], [2, 1, 49], [2, 2, 9], [3, 1, 499], [3, 2, 99], [3, 3, 9], [4, 1, 4999], [4, 2, 999], [4, 1, 4999]];
   const sisaan = () => { const m = ri(3, 9), h = sampai(() => ri(12, 332), (x) => pj(x * m) === 3 && pj(x * m + m - 1) === 3), r = ri(1, m - 1), a = h * m + r, c = caraBagi(a, m); return S({ besar: true, teks: `${a} ÷ ${m} = ...`, tipe: "sisa", kunci: `${h}|${r}`, pembagi: m, waktu: 62, langkah: [...c.langkah, `Hasilnya ${h} sisa ${r}. Periksa: ${h} × ${m} + ${r} = ${a}.`], susun: c.susun, tip: `Sisanya harus lebih kecil dari ${m}.` }); };
   const bagi = () => { if (tk() > 9) return sisaan();   // level 10: bersisa
-    const [p, n, maks] = lv(BAGI), nol = tk() === 9, [m, h] = sampai(() => [tk() === 1 ? ri(1, 9) : digit(n), ri(tk() === 1 ? 1 : 2, maks)], ([x, y]) => pj(x * y) === p && (!nol || String(y).includes("0"))), a = m * h, c = caraBagi(a, m);
+    const [p, n, maks] = lv(BAGI), nol = tk() === 9, [m, h] = sampai(() => [digit(n), ri(2, tk() === 1 ? 10 : maks)], ([x, y]) => (tk() === 1 || pj(x * y) === p) && (!nol || String(y).includes("0"))), a = m * h, c = caraBagi(a, m);
     return op1(a, "÷", m, { kunci: h, cek: c.hasil, langkah: [...c.langkah, `Periksa: ${f(h)} × ${m} = ${f(a)}.`], susun: c.susun, tip: p > 1 ? "Bagi dari angka paling kiri, lalu turunkan angka berikutnya." : `Berapa dikali ${m} yang hasilnya ${a}?`,
       salah: [X(a - m, "Bagi tertukar kurang", "Tandanya bagi, bukan kurang."), /0/.test(h) ? X(String(h).replace("0", ""), "Angka nol terlewat", "Kalau angka yang diturunkan belum cukup dibagi, tulis 0 di hasilnya.") : X(h * 10, "Kelebihan nol", "Periksa lagi banyak angka hasil baginya."), X(h + 1, "Meleset satu", `${f(h + 1)} × ${m} = ${f((h + 1) * m)}, kelebihan ${m}.`), X(h - 1, "Meleset satu", `${f(h - 1)} × ${m} = ${f((h - 1) * m)}, masih kurang ${m}.`)] }); };
 
