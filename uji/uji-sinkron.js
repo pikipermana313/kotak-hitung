@@ -1,5 +1,5 @@
 /* node uji/uji-sinkron.js [putaran] : beberapa HP tiruan dan server tiruan dengan internet yang buruk. Hasil akhir harus sama persis dengan hitungan sebenarnya. */
-const S = require("../sinkron.js"); S.atur.proyek = "uji"; S.atur.kunci = "x";
+const S = require("../sinkron.js"); S.atur.proyek = "uji";
 if (!globalThis.crypto) globalThis.crypto = require("crypto").webcrypto;
 const R = Number(process.argv[2] || 150), pilih = (n) => Math.floor(Math.random() * n), asli = setTimeout; globalThis.setTimeout = (f, t) => asli(f, t >= 15000 ? t : 0);
 let doc = {}, jam = 0, buruk = 0, tulisan = 0;

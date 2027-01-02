@@ -20,4 +20,4 @@ Uji soal setelah mengubah pembuat soal: `node uji/uji-soal.js [kelas] [tingkat]`
 
 Sebelum mengunggah: `node uji/uji-versi.js` (memastikan nomor versi sudah naik, supaya HP mendapat versi baru saat layar ditarik ke bawah).
 
-Satu progres di dua HP: `sinkron.js` (penggabung dan kiriman), kotak di halaman kakak pada `app.js`, aturan server di `firestore.rules`. Isi `atur` di `sinkron.js` dengan projectId dan apiKey Firebase (pengenal publik); selama kosong, fiturnya tersembunyi. Uji: `node uji/uji-sinkron.js`.
+Satu progres di dua HP: `sinkron.js` (penggabung dan kiriman), kotak di halaman kakak pada `app.js`, aturan server di `firestore.rules`. Proyek Firebase `jago-hitung-f52bb` (gratis, Jakarta); namanya ada di `atur` pada `sinkron.js`, tanpa kunci API. Kalau dikosongkan, fiturnya tersembunyi. Uji: `node uji/uji-sinkron.js`.

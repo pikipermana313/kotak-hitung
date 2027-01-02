@@ -3,7 +3,7 @@
    Supaya tidak terhitung dua kali, tiap HP mengingat keadaan saat terakhir disamakan ("dasar") dan hanya mengirim selisihnya. */
 "use strict";
 const Sinkron = (() => {
-  const atur = { proyek: "", kunci: "" };   // dari Firebase. Ini pengenal publik, bukan rahasia. Kosong = fitur disembunyikan.
+  const atur = { proyek: "jago-hitung-f52bb" };   // nama proyek Firebase, bukan rahasia. Kosong = fitur disembunyikan.
   const ABJAD = "ABCDEFGHJKMNPQRSTUVWXYZ23456789", PANJANG = 12, MAKS_SALAH = 40;
   const angka = (x) => Number.isFinite(x) && x > 0 ? x : 0, obj = (x) => x && typeof x === "object" && !Array.isArray(x) ? x : {}, arr = (x) => Array.isArray(x) ? x : [];
   const semua = (...o) => [...new Set(o.flatMap((x) => Object.keys(obj(x))))].sort();
@@ -37,7 +37,7 @@ const Sinkron = (() => {
 
   /* ---------- server ---------- */
   const galat = (jenis) => Object.assign(new Error(jenis), { jenis });
-  const alamat = (kode) => `https://firestore.googleapis.com/v1/projects/${atur.proyek}/databases/(default)/documents/progres/${kode}?key=${atur.kunci}`;
+  const alamat = (kode) => `https://firestore.googleapis.com/v1/projects/${atur.proyek}/databases/(default)/documents/progres/${kode}?alt=json`;
   async function panggil(url, opsi = {}) {
     const c = new AbortController(), t = setTimeout(() => c.abort(), 15000);
     try { return await fetch(url, { ...opsi, signal: c.signal, cache: "no-store", referrerPolicy: "strict-origin-when-cross-origin" }); } catch (e) { throw galat("internet"); } finally { clearTimeout(t); }
