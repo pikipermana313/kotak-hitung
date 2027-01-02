@@ -1,7 +1,7 @@
 /* Tampilan dan alur. Semua data tersimpan di perangkat (localStorage), tanpa server. */
 "use strict";
 (() => {
-  const VERSI = 29;   // harus sama dengan angka VERSI di sw.js
+  const VERSI = 30;   // harus sama dengan angka VERSI di sw.js
   const T = Soal.TINGKAT, PER_LEVEL = 10, KUNCI = "kotak-hitung-v1", app = document.getElementById("app");
   const WARNA = ["#2F6FDE", "#D6452F", "#15895A", "#8246C9", "#C25A00", "#0A7F95", "#C72E77", "#5C7A12"];
   const KELAS = [3, 4, 5, 6], DASAR = T.findIndex((x) => x.kelas === 9), daftarT = (k) => T.map((_, i) => i).filter((i) => T[i].kelas === k), warna = (t) => WARNA[daftarT(T[t].kelas).indexOf(t) % WARNA.length];
@@ -118,7 +118,7 @@
   /* ---------- halaman ---------- */
   function hSalam() {
     suasana();
-    app.innerHTML = `<div class="papanatas besar">${Dunia.latar(dunia())}<div class="barisan" aria-hidden="true">${Dunia.monster(2)}${Dunia.monster(0, "senang")}${Dunia.monster(5)}</div></div><div style="text-align:center"><h1 class="logo">Kotak Hitung</h1><p class="diatas">Petualangan matematika SD</p></div>
+    app.innerHTML = `<div class="papanatas besar">${Dunia.latar(dunia())}<div class="barisan" aria-hidden="true">${Dunia.monster(2)}${Dunia.monster(0, "senang")}${Dunia.monster(5)}</div></div><div style="text-align:center"><h1 class="logo">Jago Hitung</h1><p class="diatas">Petualangan matematika SD</p></div>
       <form class="kartu" style="display:grid;gap:14px;text-align:left"><label>Siapa namamu?<input id="nama" maxlength="20" autocomplete="off" value="${esc(D.nama)}"></label>
       <div>Pilih jagoanmu<div class="avas" style="margin-top:6px">${AVA.map((a) => `<button type="button" data-a="ava" data-v="${a}" class="${a === D.ava ? "on" : ""}" aria-label="Pilih ${a}">${a}</button>`).join("")}</div></div>
       <div>Pilih kelasmu<div style="margin-top:6px">${pilKelas()}</div></div><div>Pilih tema<div style="margin-top:6px">${pilTema()}</div></div>
@@ -507,10 +507,10 @@
   }
 
   /* ---------- cadangan: satu berkas teks berisi semua kemajuan ---------- */
-  const berkasCadangan = () => new File([JSON.stringify({ app: "kotak-hitung", versi: 1, waktu: new Date().toISOString(), data: Object.assign({}, D, { ujian: null, surv: null }) })], `kotak-hitung-${D.nama.replace(/[^\p{L}\p{N}]+/gu, "-") || "anak"}-${tgl()}.txt`, { type: "text/plain" });
+  const berkasCadangan = () => new File([JSON.stringify({ app: "kotak-hitung", versi: 1, waktu: new Date().toISOString(), data: Object.assign({}, D, { ujian: null, surv: null }) })], `jago-hitung-${D.nama.replace(/[^\p{L}\p{N}]+/gu, "-") || "anak"}-${tgl()}.txt`, { type: "text/plain" });
   const jumlahBintang = (d) => Object.values(d.bintang).reduce((a, b) => a + b, 0);
   function unduhCadangan() { const b = berkasCadangan(), a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = b.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 30000); kabar("Cadangan disimpan di folder Download ✓", 4000); }
-  async function kirimCadangan() { const b = berkasCadangan(); try { if (navigator.canShare && navigator.canShare({ files: [b] })) await navigator.share({ files: [b], title: "Cadangan Kotak Hitung" }); else unduhCadangan(); } catch (e) { if (e.name !== "AbortError") unduhCadangan(); } }
+  async function kirimCadangan() { const b = berkasCadangan(); try { if (navigator.canShare && navigator.canShare({ files: [b] })) await navigator.share({ files: [b], title: "Cadangan Jago Hitung" }); else unduhCadangan(); } catch (e) { if (e.name !== "AbortError") unduhCadangan(); } }
   /* Isi berkas bisa saja diubah orang, jadi diperiksa dulu: bentuk datanya harus cocok dan tidak boleh memuat kode. */
   function bacaCadangan(teks) {
     const x = JSON.parse(teks), a = awal(), d = a; if (!x || x.app !== "kotak-hitung" || !x.data || typeof x.data !== "object") throw 0;
@@ -535,7 +535,7 @@
   async function pilihCadangan(f) {
     const w = document.getElementById("pulih"); calon = null;
     try { calon = bacaCadangan(await f.text()); w.innerHTML = `<div class="tip"><b>Cadangan milik ${esc(calon.d.nama)}</b><br>Disimpan ${isNaN(calon.waktu) ? "tanpa tanggal" : calon.waktu.toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" })}, berisi ${jumlahBintang(calon.d)} bintang.<br>Kemajuan di HP ini (${jumlahBintang(D)} bintang) akan diganti.</div><button class="utama" data-a="pulihkan" style="margin-top:10px">Pulihkan sekarang</button>`; }
-    catch (e) { w.innerHTML = '<p class="guru">Berkas ini bukan cadangan Kotak Hitung, atau isinya rusak. Pilih berkas lain.</p>'; }
+    catch (e) { w.innerHTML = '<p class="guru">Berkas ini bukan cadangan Jago Hitung, atau isinya rusak. Pilih berkas lain.</p>'; }
   }
   function gantiData(d, kata) { try { localStorage.setItem(KUNCI + "-sebelum", JSON.stringify(D)); } catch (e) { /* penyimpanan penuh */ } D = Object.assign(awal(), d); simpan(); suasana(); kabar(kata, 4000); pergi("#/kakak"); }
   const adaSebelum = () => { try { return !!localStorage.getItem(KUNCI + "-sebelum"); } catch (e) { return false; } };

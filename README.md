@@ -1,4 +1,6 @@
-# Kotak Hitung
+# Jago Hitung
+
+Nama lama: Kotak Hitung. Alamat web, kunci simpanan (`kotak-hitung-v1`), dan tanda berkas cadangan tetap memakai nama lama supaya data anak tidak hilang.
 
 Latihan matematika SD kelas 3 sampai 6, dengan pembahasan langkah demi langkah.
 Berjalan tanpa server dan bisa dipakai tanpa internet. Kemajuan hanya tersimpan di perangkat yang dipakai; cadangannya bisa dibuat dan dipulihkan di "Halaman kakak".
