@@ -19,3 +19,5 @@ Kunci kemajuan: `materi-level` untuk tingkat 1 dan `materi-level-N` untuk tingka
 Uji soal setelah mengubah pembuat soal: `node uji/uji-soal.js [kelas] [tingkat]` dan `node uji/uji-ulang.js [kelas] [tingkat]` (tingkat 1-3 = kelompok pembuat soal), lalu `node uji/uji-tingkat.js [kelas]` (kesulitan harus naik dari tingkat 1 ke 10) dan `node uji/uji-variasi.js [kelas] [batas]` (banyaknya kombinasi angka).
 
 Sebelum mengunggah: `node uji/uji-versi.js` (memastikan nomor versi sudah naik, supaya HP mendapat versi baru saat layar ditarik ke bawah).
+
+Satu progres di dua HP: `sinkron.js` (penggabung dan kiriman), kotak di halaman kakak pada `app.js`, aturan server di `firestore.rules`. Isi `atur` di `sinkron.js` dengan projectId dan apiKey Firebase (pengenal publik); selama kosong, fiturnya tersembunyi. Uji: `node uji/uji-sinkron.js`.

@@ -1,0 +1,19 @@
+rules_version = '2';
+// Tempel di Firebase > Firestore Database > Rules, lalu Publish.
+// Progres hanya bisa dibuka kalau kode rahasianya diketahui. Daftar kode tidak bisa dilihat dan progres tidak bisa dihapus dari luar.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /progres/{kode} {
+      function sah() {
+        let d = request.resource.data;
+        return kode.matches('^[A-HJKMNP-Z2-9]{12}$')
+          && d.keys().hasOnly(['isi', 'gen', 'bentuk']) && d.keys().hasAll(['isi', 'gen', 'bentuk'])
+          && d.isi is string && d.isi.size() < 900000 && d.gen is int && d.bentuk is int;
+      }
+      allow get: if true;
+      allow list, delete: if false;
+      allow create: if sah();
+      allow update: if sah() && request.resource.data.gen >= resource.data.gen;
+    }
+  }
+}

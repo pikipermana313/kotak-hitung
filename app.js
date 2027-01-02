@@ -1,7 +1,7 @@
-/* Tampilan dan alur. Semua data tersimpan di perangkat (localStorage), tanpa server. */
+/* Tampilan dan alur. Semua data tersimpan di perangkat (localStorage). Kalau dua HP disambungkan, progresnya juga disamakan lewat sinkron.js. */
 "use strict";
 (() => {
-  const VERSI = 31;   // harus sama dengan angka VERSI di sw.js
+  const VERSI = 32;   // harus sama dengan angka VERSI di sw.js
   const T = Soal.TINGKAT, PER_LEVEL = 10, KUNCI = "kotak-hitung-v1", app = document.getElementById("app");
   const WARNA = ["#2F6FDE", "#D6452F", "#15895A", "#8246C9", "#C25A00", "#0A7F95", "#C72E77", "#5C7A12"];
   const KELAS = [3, 4, 5, 6], DASAR = T.findIndex((x) => x.kelas === 9), daftarT = (k) => T.map((_, i) => i).filter((i) => T[i].kelas === k), warna = (t) => WARNA[daftarT(T[t].kelas).indexOf(t) % WARNA.length];
@@ -31,7 +31,8 @@
   if (typeof D.akhir === "string") D.akhir = { 4: D.akhir };
   for (const x of ["perbaiki", "sempurna"]) if (typeof D[x] === "number") D[x] = { 4: D[x] };
   if (!KELAS.includes(D.kelas)) D.kelas = 4;
-  const simpan = () => { try { localStorage.setItem(KUNCI, JSON.stringify(D)); } catch (e) { /* penyimpanan penuh atau dimatikan */ } };
+  let sesudahSimpan = null;   // diisi bagian sambungan HP
+  const simpan = () => { try { localStorage.setItem(KUNCI, JSON.stringify(D)); } catch (e) { /* penyimpanan penuh atau dimatikan */ } if (sesudahSimpan) sesudahSimpan(); };
   const tgl = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
   const pecah = (k) => k.split("-").map(Number), lvl = (k) => { const [t, l] = pecah(k); return T[t] && T[t].level[l]; };
   const bintang = (n) => `<span class="bt" role="img" aria-label="${n} dari 3 bintang">${[1, 2, 3].map((i) => i <= n ? "<i>★</i>" : "★").join("")}</span>`;
@@ -537,8 +538,26 @@
     try { calon = bacaCadangan(await f.text()); w.innerHTML = `<div class="tip"><b>Cadangan milik ${esc(calon.d.nama)}</b><br>Disimpan ${isNaN(calon.waktu) ? "tanpa tanggal" : calon.waktu.toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" })}, berisi ${jumlahBintang(calon.d)} bintang.<br>Kemajuan di HP ini (${jumlahBintang(D)} bintang) akan diganti.</div><button class="utama" data-a="pulihkan" style="margin-top:10px">Pulihkan sekarang</button>`; }
     catch (e) { w.innerHTML = '<p class="guru">Berkas ini bukan cadangan Jago Hitung, atau isinya rusak. Pilih berkas lain.</p>'; }
   }
-  function gantiData(d, kata) { try { localStorage.setItem(KUNCI + "-sebelum", JSON.stringify(D)); } catch (e) { /* penyimpanan penuh */ } D = Object.assign(awal(), d); simpan(); suasana(); kabar(kata, 4000); pergi("#/kakak"); }
+  function gantiData(d, kata) { try { localStorage.setItem(KUNCI + "-sebelum", JSON.stringify(D)); } catch (e) { /* penyimpanan penuh */ } D = Object.assign(awal(), d); HP.lupaSalah(); simpan(); suasana(); kabar(kata, 4000); pergi("#/kakak"); }
   const adaSebelum = () => { try { return !!localStorage.getItem(KUNCI + "-sebelum"); } catch (e) { return false; } };
+
+  /* ---------- sambungkan HP: satu progres bersama (sinkron.js) ---------- */
+  const KUNCI_HP = KUNCI + "-hp", KATA_HP = { internet: "Tidak ada internet. Progres disamakan nanti saat tersambung.", kode: "Kode itu tidak ditemukan. Periksa lagi hurufnya.", bentuk: "Kodenya 12 huruf dan angka. Periksa lagi, ya.", versi: "HP ini masih memakai versi lama. Tarik layar ke bawah untuk memperbarui.", penuh: "Server sedang penuh. Coba lagi besok.", ramai: "HP lain sedang menyimpan. Coba lagi sebentar." };
+  const HP = Sinkron.buat({
+    muat: () => { try { return JSON.parse(localStorage.getItem(KUNCI_HP)); } catch (e) { return null; } }, simpan: (s) => { try { localStorage.setItem(KUNCI_HP, JSON.stringify(s)); } catch (e) { /* penyimpanan penuh */ } },
+    ambil: () => Sinkron.petik(D), bersih: (data) => bacaCadangan(JSON.stringify({ app: "kotak-hitung", data })).d, kelas: (x) => x.kls || kelasDari(x.k), bentuk: T.reduce((a, x) => a + x.level.length, 0),
+    pasang: (p) => { const nomor = new Map(D.salah.map((x) => [Sinkron.tanda(x), x.id])); Object.assign(D, p); D.salah = p.salah.map((x) => ({ ...x, id: nomor.get(Sinkron.tanda(x)) || D.id++ })); cekCapai(); simpan(); },
+  });
+  const pesanHp = (e) => KATA_HP[e && e.jenis] || "Belum berhasil. Coba lagi nanti.", jamHp = () => { const p = HP.pada(); if (!p) return "Belum pernah disamakan."; const d = new Date(p); return `Terakhir disamakan ${tgl(d) === tgl() ? "hari ini" : d.toLocaleDateString("id-ID", { day: "numeric", month: "long" })} pukul ${d.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" })}.`; };
+  const statusHp = (t, gagal) => { const e = document.getElementById("hpstatus"); if (e) { e.textContent = t; e.className = gagal ? "guru" : "kecil"; } };
+  let hpTerakhir = 0, hpTunda = 0;
+  /* Tampilan hanya digambar ulang di halaman yang tidak sedang dipakai mengisi sesuatu. */
+  async function samakan(diminta2) {
+    if (!HP.aktif() || (!diminta2 && !navigator.onLine)) return; clearTimeout(hpTunda); hpTunda = 0; hpTerakhir = Date.now(); if (diminta2) statusHp("Sedang menyamakan…");
+    try { const beda = await HP.samakan(), h = location.hash; statusHp(jamHp()); if (beda && !sibuk() && !buka && /^(#\/?|#\/t\/\d+|#\/pencapaian|#\/survival(\/.*)?|)$/.test(h)) { const y = scrollY; tampil(); scrollTo(0, y); } else if (beda && diminta2 && h === "#/kakak") { const y = scrollY; hKakak(); scrollTo(0, y); } } catch (e) { statusHp(pesanHp(e), true); }
+  }
+  const kotakHp = () => !Sinkron.atur.proyek ? "" : `<section class="kartu cad"><h2>Satu progres di dua HP</h2>${HP.aktif() ? `<p class="kecil">HP ini sudah tersambung. Masukkan kode ini di HP yang lain. Siapa pun yang punya kodenya bisa mengubah progres, jadi bagikan ke keluarga saja.</p><p class="kodehp">${Sinkron.tampilkan(HP.kode())}</p><p class="kecil" id="hpstatus" role="status">${jamHp()}</p><button class="utama" data-a="hpkirim">Kirim kode</button><button class="biasa" data-a="hpsamakan">Samakan sekarang</button><button class="tautan" data-a="hpputus">Putuskan HP ini</button>` : `<p class="kecil">Bintang, nilai, rekor, dan soal yang salah jadi sama di semua HP yang tersambung. Progres kedua HP digabung dan yang terbaik yang dipakai. Nama dan tema tetap sendiri-sendiri.</p><button class="utama" data-a="hpbuat">Buat kode di HP ini</button><form id="hpform"><label>Sudah punya kode dari HP lain?<input id="kodehp" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="20" placeholder="ABCD-EFGH-JKMN"></label><button class="biasa">Sambungkan</button></form><p class="kecil" id="hpstatus" role="status"></p>`}</section>`;
+  async function sambungkan(janji, kata) { statusHp("Sedang menyambungkan…"); app.querySelectorAll("[data-a=hpbuat], #hpform button").forEach((b) => { b.disabled = true; }); try { await janji(); kabar(kata, 4000); if (location.hash === "#/kakak") hKakak(); } catch (e) { app.querySelectorAll("[data-a=hpbuat], #hpform button").forEach((b) => { b.disabled = false; }); statusHp(e.jenis === "internet" ? "Tidak ada internet. Sambungkan internet dulu, lalu coba lagi." : pesanHp(e), true); } }
 
   /* ---------- tinjau & kakak ---------- */
   function hTinjau() {
@@ -555,7 +574,7 @@
       <section class="kartu"><h2>Menit latihan 7 hari terakhir</h2><div class="hari">${tuj.map((x) => `<div><b>${mnt(x.d)}</b><i style="height:${Math.round(x.d / mk * 74)}px"></i>${x.n}</div>`).join("")}</div></section>
       <section class="kartu"><h2>Kesalahan yang sering muncul</h2>${lb.length ? lb.map(([k, n]) => `<div class="brs"><span>${esc(k)}</span><b>${n} kali</b></div>`).join("") : '<p class="kecil">Belum ada kesalahan yang tercatat.</p>'}</section>
       <section class="kartu"><h2>Per materi</h2><div style="margin:10px 0">${pilKelas()}</div>${mat}<div class="brs"><span>Hitung dasar<br><span class="kecil">Mode Survival, ${Object.keys(D.lulusS).length} dari ${semuaLv} level lulus</span></span><b>${dn ? `${Math.round(dB / dn * 100)}% benar` : "Belum"}</b></div></section>
-      <section class="kartu cad"><h2>Cadangan kemajuan</h2><p class="kecil">Kemajuan hanya tersimpan di HP ini. Buat cadangan sesekali supaya tidak hilang saat ganti HP.</p><button class="utama" data-a="kirim">Kirim cadangan</button><button class="biasa" data-a="unduh">Simpan di HP ini</button><label class="biasa berkas">Pulihkan dari berkas<input type="file" id="berkas" accept=".txt,.json,text/plain,application/json"></label><div id="pulih" role="status"></div>${adaSebelum() ? '<button class="tautan" data-a="urungkan">Batalkan pemulihan terakhir</button>' : ""}</section>
+      ${kotakHp()}<section class="kartu cad"><h2>Cadangan kemajuan</h2><p class="kecil">${HP.aktif() ? "Kemajuan tersimpan di HP ini dan di progres bersama. Tetap buat" : "Kemajuan hanya tersimpan di HP ini. Buat"} cadangan sesekali supaya tidak hilang saat ganti HP.</p><button class="utama" data-a="kirim">Kirim cadangan</button><button class="biasa" data-a="unduh">Simpan di HP ini</button><label class="biasa berkas">Pulihkan dari berkas<input type="file" id="berkas" accept=".txt,.json,text/plain,application/json"></label><div id="pulih" role="status"></div>${adaSebelum() ? '<button class="tautan" data-a="urungkan">Batalkan pemulihan terakhir</button>' : ""}</section>
       <button class="biasa" data-go="#/salam">Ganti nama atau gambar</button><button class="biasa bahaya" data-a="reset">Hapus kemajuan semua kelas</button><p class="diatas" style="text-align:center">Versi ${VERSI}. Tarik layar ke bawah untuk memeriksa pembaruan.</p>`;
   }
 
@@ -563,7 +582,7 @@
   const info = document.getElementById("tarik"), SW = location.protocol !== "file:" && navigator.serviceWorker, BATAS = 70;
   let menunggu = false, memeriksa = false, diminta = false, cekPada = Date.now(), infoTimer = 0;
   const kabar = (t, lama) => { clearTimeout(infoTimer); info.textContent = t; info.className = "tampak"; info.style.transform = ""; if (lama) infoTimer = setTimeout(() => { info.className = ""; }, lama); };
-  const sibuk = () => !!M || !!document.getElementById("nama");   // sedang mengerjakan soal atau mengetik nama
+  const sibuk = () => !!M || !!document.getElementById("nama") || !!(document.getElementById("kodehp") || {}).value;   // sedang mengerjakan soal atau mengetik nama
   const bolehTarik = () => !(M && M.cepat && M.fase !== "hasil");   // hanya Hitung cepat yang tidak boleh terputus; halaman lain sudah tersimpan
   function muatUlang() {
     menunggu = diminta = false; if (M && M.ujian && M.fase === "soal" && D.ujian) simpanUjian(false);
@@ -659,7 +678,10 @@
     cepatangka: (v) => ketikCepat(v), cepathapus: () => { M.v = M.v.slice(0, -1); gCepat(); }, cepatlewat: () => { M.c = 0; M.v = ""; M.q = soalCepat(D.cepat.op, D.cepat.tk); gCepat(); },
     kirim: () => kirimCadangan(), unduh: () => unduhCadangan(), pulihkan: () => { if (calon) gantiData(calon.d, "Kemajuan sudah dipulihkan ✓"); calon = null; },
     urungkan: () => { try { const d = JSON.parse(localStorage.getItem(KUNCI + "-sebelum")); localStorage.removeItem(KUNCI + "-sebelum"); D = Object.assign(awal(), pindahSkema(d)); simpan(); kabar("Kemajuan sebelumnya dikembalikan ✓", 4000); tampil(); } catch (e) { kabar("Tidak ada yang bisa dikembalikan.", 3000); } },
-    reset: (_, b) => { if (!b.dataset.yakin) { b.dataset.yakin = 1; b.textContent = "Yakin? Ketuk lagi untuk menghapus"; return; } const { nama, ava, suara, kelas } = D; D = Object.assign(awal(), { nama, ava, suara, kelas, capai: {} }); simpan(); hKakak(); },
+    reset: (_, b) => { if (!b.dataset.yakin) { b.dataset.yakin = 1; b.textContent = HP.aktif() ? "Yakin? Terhapus di semua HP yang tersambung" : "Yakin? Ketuk lagi untuk menghapus"; return; } const { nama, ava, suara, kelas } = D; D = Object.assign(awal(), { nama, ava, suara, kelas, capai: {} }); HP.hapusSemua(); simpan(); hKakak(); samakan(true); },
+    hpbuat: () => sambungkan(HP.buatKode, "Kode sudah dibuat ✓"), hpsamakan: () => samakan(true),
+    hpkirim: async () => { const k = Sinkron.tampilkan(HP.kode()), text = `Kode Jago Hitung: ${k}\nBuka Jago Hitung, masuk ke halaman kakak, lalu isi kode ini di bagian "Satu progres di dua HP".`; try { if (navigator.share) await navigator.share({ text }); else { await navigator.clipboard.writeText(text); kabar("Kode sudah disalin ✓", 3000); } } catch (e) { if (e.name !== "AbortError") kabar("Salin kodenya dengan tangan, ya.", 3000); } },
+    hpputus: (_, b) => { if (!b.dataset.yakin) { b.dataset.yakin = 1; b.textContent = "Yakin? Ketuk lagi untuk memutuskan"; return; } HP.putus(); kabar("HP ini tidak tersambung lagi. Progresnya tetap ada.", 4000); hKakak(); },
   };
   app.addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; if (b.dataset.go) pergi(b.dataset.go); else if (AKSI[b.dataset.a] && !(M && M.fase === "benar")) AKSI[b.dataset.a](b.dataset.v, b); });
   app.addEventListener("click", sentuh);
@@ -674,7 +696,12 @@
     else if (q.tipe === "desimal" && /^[.,]$/.test(e.key)) AKSI.angka(",");
     else if (ketik && e.key === "Backspace") AKSI.hapus();
   });
+  app.addEventListener("submit", (e) => { if (e.target.id !== "hpform") return; e.preventDefault(); const k = document.getElementById("kodehp").value; sambungkan(() => HP.masukKode(k), "HP sudah tersambung ✓"); });
   addEventListener("hashchange", tampil);
   tampil();
+  /* Disamakan saat dibuka, 20 detik sesudah ada kemajuan, saat ditutup, dan tiap menit selama terbuka. */
+  sesudahSimpan = () => { if (!hpTunda && HP.aktif()) hpTunda = setTimeout(() => { hpTunda = 0; if (HP.perluKirim()) samakan(); }, 20000); };
+  samakan(); addEventListener("online", () => samakan()); setInterval(() => { if (!document.hidden && Date.now() - hpTerakhir > 55000) samakan(); }, 60000);
+  document.addEventListener("visibilitychange", () => { if (document.hidden ? HP.perluKirim() : Date.now() - hpTerakhir > 10000) samakan(); });
   try { const n = document.getElementById("nama"), s = sessionStorage.getItem("nama"); sessionStorage.removeItem("nama"); if (n && s) n.value = s; } catch (e) { /* abaikan */ }
 })();
