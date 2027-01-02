@@ -1,7 +1,7 @@
 /* Tampilan dan alur. Semua data tersimpan di perangkat (localStorage), tanpa server. */
 "use strict";
 (() => {
-  const VERSI = 28;   // harus sama dengan angka VERSI di sw.js
+  const VERSI = 29;   // harus sama dengan angka VERSI di sw.js
   const T = Soal.TINGKAT, PER_LEVEL = 10, KUNCI = "kotak-hitung-v1", app = document.getElementById("app");
   const WARNA = ["#2F6FDE", "#D6452F", "#15895A", "#8246C9", "#C25A00", "#0A7F95", "#C72E77", "#5C7A12"];
   const KELAS = [3, 4, 5, 6], DASAR = T.findIndex((x) => x.kelas === 9), daftarT = (k) => T.map((_, i) => i).filter((i) => T[i].kelas === k), warna = (t) => WARNA[daftarT(T[t].kelas).indexOf(t) % WARNA.length];
@@ -104,10 +104,10 @@
   const SALAH = [[260, 0, .25]], PUKUL = [[420, 0, .08], [220, .07, .12], [660, .2, .15], [880, .3, .25]], GOLB = [[150, .38, .1], [420, .8, .1], [660, .9, .15], [880, 1, .18], [1047, 1.12, .4]], GAGALB = [[150, .38, .1], [300, .85, .15], [230, 1, .35]], TUNTAS = [[523, 0, .2], [659, .13, .2], [784, .26, .2], [1047, .39, .5]];
   /* Suara tiap adegan tema: [benar 0 dan 1, salah 0 dan 1]. Kedua adegan dimainkan bergantian. */
   const AKHIR = (m) => [[660, m, .14], [880, m + .11, .28]], NADA = {
-    3: [[[[520, .35, .08], [430, .5, .08], [340, .65, .12], ...AKHIR(.85)], [[330, .3, .1], [440, .42, .1], [550, .54, .1], ...AKHIR(.75)]], [[[300, .5, .12], [200, .85, .3]], [[230, .2, .12], [250, .34, .12], [230, .48, .12], [250, .62, .12], [180, .9, .3]]]],
-    4: [[[[160, .1, .4], [220, .35, .4], [300, .6, .3], ...AKHIR(.85)], [[500, .2, .08], [620, .35, .08], [760, .5, .08], [920, .65, .08], ...AKHIR(.9)]], [[[420, .25, .1], [180, .6, .35]], [[400, .1, .15], [340, .3, .15], [280, .5, .15], [220, .7, .35]]]],
-    5: [[[[110, .1, .25], [95, .4, .25], [130, .7, .3], ...AKHIR(.95)], [[700, .15, .12], [500, .3, .12], [120, .55, .35], ...AKHIR(.9)]], [[[300, .4, .1], [900, .85, .08], [1050, .97, .12]], [[90, .1, .2], [90, .45, .2], [90, .8, .3]]]],
-    6: [[[[1500, .15, .1], [1100, .22, .12], [700, .3, .15], ...AKHIR(.75)], [[400, .1, .2], [500, .3, .2], [650, .5, .2], [820, .7, .2], ...AKHIR(.95)]], [[[500, .1, .2], [620, .35, .2], [420, .8, .35]], [[1000, .2, .08], [1300, .5, .12], [240, .85, .3]]]] };
+    3: [[[[500, .3, .08], [420, .5, .1], [300, .7, .15], [140, .95, .25], ...AKHIR(1.1)], [[1200, .15, .1], [900, .3, .12], [1250, .5, .1], ...AKHIR(.95)]], [[[600, .15, .1], [380, .35, .1], [160, .55, .3]], [[230, .2, .12], [250, .34, .12], [230, .48, .12], [250, .62, .12], [180, .9, .3]]]],
+    4: [[[[300, .2, .1], [420, .45, .1], [560, .6, .1], [760, .75, .15], ...AKHIR(1)], [[700, .1, .12], [480, .3, .12], [130, .55, .35], ...AKHIR(.95)]], [[[180, .15, .2], [300, .35, .2], [500, .55, .25], [200, 1.1, .3]], [[160, .1, .4], [220, .4, .4], [140, .9, .4]]]],
+    5: [[[[260, .15, .1], [520, .3, .15], [110, .7, .2], [70, 1.05, .45], ...AKHIR(1.3)], [[900, .3, .1], [700, .5, .12], [500, .65, .12], [350, .8, .15], [220, .95, .2], ...AKHIR(1.2)]], [[[70, .45, .4], [90, .9, .25], [70, 1.3, .3]], [[200, .2, .4], [170, .5, .4], [130, .8, .4]]]],
+    6: [[[[1500, .15, .1], [1100, .22, .12], [700, .3, .15], [120, .5, .3], ...AKHIR(.85)], [[700, .2, .2], [520, .4, .2], [380, .6, .2], [240, .8, .3], ...AKHIR(1.15)]], [[[500, .1, .15], [300, .35, .1], [1900, .5, .08], [1500, .56, .1], [110, .5, .35]], [[800, .1, .18], [560, .32, .18], [800, .54, .18], [560, .76, .18], [800, .98, .18]]]] };
   const giliran = {};
   function suaraHasil(ok) {
     if (bola()) return ok ? GOLB : GAGALB; if (arenaT()) return ok ? PUKUL : SALAH;
@@ -194,7 +194,7 @@
     const sel = q.neg ? '<button data-a="tanda" class="tinggi" aria-label="Pasang atau lepas tanda minus">±</button>' : q.tipe === "desimal" ? b(",", "angka", "tinggi") : dua ? '<button data-a="pindah" class="fn tinggi">Pindah kotak</button>' : '<button data-a="kosong" class="fn tinggi">Hapus semua</button>';
     return n(7, 8, 9) + '<button data-a="hapus" class="fn" aria-label="Hapus satu angka" style="font-size:22px">⌫</button>' + n(4, 5, 6) + sel + n(1, 2, 3) + `<button data-a="angka" data-v="0" style="grid-column:span 2">0</button>` + J();
   }
-  /* Arena di atas soal. Dunia biasa: jagoan melempar ke monster. Tema bola: tendangan penalti. Benar = kena atau gol, salah = meleset atau tidak gol. */
+  /* Arena di atas soal. Hutan, Laut, Dino, dan Angkasa punya panggung sendiri di dunia.js (panggung). Tema bola: tendangan penalti. Benar = kena atau gol, salah = meleset atau tidak gol. */
   const acakDari = (x) => x[Math.floor(Math.random() * x.length)];
   function arena(j) {
     const S = M.surv, ok = M.fase === "benar", salah = M.fase === "salah", b = M.coba ? 0 : S ? S.b % 10 || (ok ? 10 : 0) : j.b, maks = S ? S.hpm : PER_LEVEL, sisa = S ? S.hp : PER_LEVEL - b, no = S ? S.musuh * 3 + 1 : nomorMonster(M.k), NM = Dunia.DATA[dunia()].monster, nama = S ? `${S.bos ? "👑 Bos " : ""}${NM[no % NM.length]}` : namaMonster(M.k), besar = salah || (ok && M.sempit), kelas = `${ok ? "serang" : salah ? "luput" : ""} ${besar ? "panggung" : M.q.gambar ? "pendek" : ""} ${S && S.bos ? "bos" : ""} ${S && S.baru && !ok && !salah ? "datang" : ""}`;
@@ -207,14 +207,14 @@
       M.bidik = M.bidik || [acakDari([138, 156, 264, 282]), acakDari([40, 62, 82]), 0]; const h = ok ? "gol" : salah ? M.gagal : "";
       return `<section class="arena bolaarena ${kelas}">${Dunia.penalti(no, D.ava, h, M.bidik)}${papan("Gol")}${ok ? `<span class="teriak">${acakDari(["GOOOL!", "GOL!", "MASUK!"])}${M.beruntun >= 3 ? `<small>${M.beruntun} gol beruntun!</small>` : ""}</span>` : salah ? `<span class="balonbola">${M.gagal === "tepis" ? `Ditangkap ${nama}!` : M.gagal === "tiang" ? "Aduh, kena tiang!" : "Bolanya melambung!"}</span>` : `<span class="ajakan" id="ajakan">${M.bidik[2] || D.tahuBidik ? "" : "Ketuk gawang untuk membidik"}</span>`}</section>`;
     }
-    const ak = ok || salah ? Dunia.aksi(dunia(), salah, M.adegan || 0) : null;
-    return `<section class="arena ${kelas} ${ak ? ak.kelas : ""}">${Dunia.latar(dunia())}${jagoHtml()}${ak ? `<span aria-hidden="true">${ak.isi}</span>` : ""}${ok ? `<span class="teriak kecilan aksi">${ak.kata}${M.beruntun >= 3 ? `<small>${M.beruntun} benar beruntun!</small>` : ""}</span>` : ""}${salah ? `<span class="balon">${M.balon || ak.kata}</span>` : ""}<span class="lawan ${ok && !sisa ? "kalah" : ""}">${S && S.bos ? '<span class="mahkota" aria-hidden="true">👑</span>' : ""}${Dunia.monster(no, ok ? "kalah" : salah ? "senang" : "biasa")}</span>${M.coba || salah ? "" : tenaga}</section>`;
+    const w = dunia(), v = M.adegan || 0, kata = ok || salah ? Dunia.kataAksi(w, salah, v) : "";
+    return `<section class="arena bolaarena adeg a${w} ${kelas}">${Dunia.panggung(w, no, D.ava, ok ? "ok" : salah ? "gagal" : "", v, S && S.bos)}${M.coba || salah ? "" : tenaga.replace('class="tenaga ', 'class="tenaga pinggir ')}${ok ? `<span class="teriak kecilan aksi">${kata}${M.beruntun >= 3 ? `<small>${M.beruntun} benar beruntun!</small>` : ""}</span>` : ""}${salah ? `<span class="balonbola">${M.balon || kata}</span>` : ""}</section>`;
   }
   /* Ilustrasi bisa disentuh: tokohnya melompat, gawang bisa dibidik, dan latar mengeluarkan percikan. */
   const ulangGerak = (e, k) => { if (!e) return; e.classList.remove(k); void e.getBoundingClientRect(); e.classList.add(k); setTimeout(() => e.classList.remove(k), 700); };
   function sentuh(e) {
     const a = e.target.closest(".arena, .papanatas"); if (!a || e.target.closest("button")) return;
-    const lap = a.querySelector(".lap"), kaca = M && M.fase === "soal" && e.target.closest(".pil"), tokoh = e.target.closest(".org, .robot, .tarikkanan, .jago, .lawan, .penendang, .bola, .kiper, .monster");
+    const lap = a.querySelector(".lap"), kaca = M && M.fase === "soal" && e.target.closest(".pil"), tokoh = e.target.closest(".org, .robot, .tarikkanan, .jago, .lawan, .penendang, .bola, .kiper, .monster, .org2, .perahu");
     if (kaca) { M.jalur = +kaca.dataset.p; D.tahuKaca = true; simpan(); lap.querySelectorAll(".pil").forEach((x) => x.classList.toggle("dipilih", x === kaca)); document.getElementById("ajakan").textContent = ""; return bunyi([[620, 0, .08]]); }
     if (lap && bola() && M && M.fase === "soal" && !e.target.closest(".penendang, .bola")) {
       const m = lap.getScreenCTM(), x = (e.clientX - m.e) / m.a, y = (e.clientY - m.f) / m.d, G = Dunia.GW;

@@ -101,15 +101,48 @@ const Dunia = (() => {
       : ['<path d="M46 76q14 14 28 0" stroke="#2A2347" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M52 80l4 7l4 -5z" fill="#fff" stroke="#2A2347" stroke-width="1.6"/>', '<path d="M44 78h32q-3 13 -16 13t-16 -13z" fill="#5A1F3D" stroke="#2A2347" stroke-width="3" stroke-linejoin="round"/><path d="M50 79l4 6l4 -6zM62 79l4 6l4 -6z" fill="#fff"/>', '<circle cx="60" cy="82" r="6" fill="#5A1F3D" stroke="#2A2347" stroke-width="3"/>'][n % 3];
     return `<svg class="monster" viewBox="0 0 120 120" aria-hidden="true"><ellipse cx="60" cy="112" rx="34" ry="5" fill="#000" opacity=".16"/>${HIAS[(n + (n >> 2)) % 4](c)}<path d="${BADAN[n % 5]}" fill="${c}" stroke="#2A2347" stroke-width="3.5" stroke-linejoin="round"/><ellipse cx="60" cy="86" rx="25" ry="15" fill="${c2}" opacity=".75"/><circle cx="33" cy="70" r="5" fill="#fff" opacity=".35"/><circle cx="87" cy="70" r="5" fill="#fff" opacity=".35"/>${m}${mulut}</svg>`;
   }
-  /* Adegan saat jawaban benar (0) dan salah (1) untuk tema tanpa permainan sendiri. Tiap adegan: [teriakan, pemain tambahan]. Geraknya di gaya.css: .ak-<tema><b|s><nomor>. */
-  const fx = (daftar) => daftar.map((x, i) => `<i class="fx f${i + 1}">${x}</i>`).join("");
-  const AKSI = {
-    3: [[["Bruk!", ["🌳", "🍎", "🍎", "🍎"]], ["Tumbuh!", ["🌰", "🌻", "🦋", "🦋"]]], [["Hihi, kena pohon!", ["🌳", "🍎"]], ["Awas, ada lebah!", ["🐝", "🐝", "🐝"]]]],
-    4: [[["Byuuur!", ["🌊", "🐟"]], ["Blup blup!", ["", "🫧", "🫧"]]], [["Kena tintaku!", ["", "", "", ""]], ["Terbawa arus!", ["🌀", "🐟", "🐠"]]]],
-    5: [[["GRAAAR!", ["🦖", "💨"]], ["BUUUM!", ["☄️", "☄️", "☄️", "🔥"]]], [["Telurnya menetas!", ["🥚", "🐣", "💛"]], ["Tanahnya bergetar!", ["🦕", "🪨", "🪨"]]]],
-    6: [[["PIIIU!", ["", "✨", "✨"]], ["Diangkut!", ["", "🛸"]]], [["Ups, melayang!", ["⭐", "✨", "⭐"]], ["Perisaiku menyala!", ["", "⭐"]]]],
-  };
-  const aksi = (k, salah, v) => { const a = (AKSI[k] || AKSI[3])[salah ? 1 : 0][v]; return { kelas: `ak-${AKSI[k] ? k : 3}${salah ? "s" : "b"}${v}`, kata: a[0], isi: fx(a[1]) }; };
-  return { aksi, DATA, GW, latar, monster, pemain, penalti, tantangan };
+  /* ===== Panggung empat tema. Tiap tema punya sudut pandang sendiri: Hutan = monster di atas dahan; Laut = penampang air, pemain di perahu;
+     Dino = monster raksasa dan pemain mungil; Angkasa = dilihat dari dalam kokpit. hasil: "", "ok", "gagal"; v = adegan 0 atau 1. Geraknya di gaya.css (.pg3 sampai .pg6). ===== */
+  const KATA = { 3: [["Gubrak!", "Diangkut!"], ["Kena durian!", "Awas, ada lebah!"]], 4: [["Dapat!", "Gepeng!"], ["Kena semburan air!", "Perahunya terbalik!"]], 5: [["Tumbang!", "Kempis!"], ["Bumi bergetar!", "Ditiup raksasa!"]], 6: [["Tembak!", "Terhisap!"], ["Kacanya retak!", "Pesawatnya oleng!"]] };
+  const kataAksi = (k, salah, v) => KATA[k][salah ? 1 : 0][v];
+  function panggung(k, n, ava, hasil, v, bos) {
+    k = +k;   // tema tersimpan sebagai teks
+    const raut = hasil === "ok" ? "kalah" : hasil ? "senang" : "biasa", di = (x, y, isi, s = 1) => `<g transform="translate(${x} ${y})${s === 1 ? "" : ` scale(${s})`}">${isi}</g>`;
+    const mon = (s) => `<g class="mon"><g transform="scale(${s / 50})">${monster(n, raut).replace('class="monster"', 'class="monster" x="-25" y="-46" width="50" height="50"')}</g>${bos ? `<text y="${-s * .84}" text-anchor="middle" font-size="${s * .3}">👑</text>` : ""}</g>`;
+    const em = (x, y, e, s, c) => di(x, y, `<g class="bd ${c}"><text text-anchor="middle" font-size="${s}">${e}</text></g>`), orang = (kaus) => `<g class="org2">${badan(ava, kaus, 1)}</g>`, lebar = (y, h, c) => `<rect x="-500" y="${y}" width="1340" height="${h}" fill="${c}"/>`;
+    let isi;
+    if (k === 3) {
+      const daun = (x, y, r, c) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`;
+      isi = `${lebar(-300, 500, "#BDEBF2")}${ulang(13, (i) => `<path d="M${-300 + i * 78} 150V40" stroke="#8CCB93" stroke-width="${16 + i % 3 * 7}"/>${daun(-300 + i * 78, 20 + i % 2 * 14, 48, "#A5DBA0")}`)}${lebar(126, 60, "#6CC260")}<path d="M-500 130Q-100 118 170 130T840 126V190H-500z" fill="#57AE50"/>
+        <path d="M70 150Q86 110 80 40L78 -80H128L124 40Q122 112 146 150z" fill="#8A5A33"/><path d="M92 130Q98 90 94 30M110 120Q112 80 110 50" stroke="#6E4526" stroke-width="3.5" fill="none" stroke-linecap="round"/><ellipse cx="102" cy="92" rx="9" ry="12" fill="#5A3519"/>
+        <g class="dahan"><path d="M112 88Q160 74 262 80Q270 84 262 88Q170 90 116 108z" fill="#8A5A33"/>${daun(262, 78, 13, "#4FB456")}${daun(276, 88, 11, "#3E9F49")}${di(206, 82, mon(66))}</g>
+        ${daun(40, -14, 40, "#3E9F49")}${daun(96, -22, 46, "#4FB456")}${daun(158, -26, 34, "#3E9F49")}${daun(330, -24, 42, "#4FB456")}${daun(384, -8, 46, "#3E9F49")}<path d="M322 10q8 18 -2 40" stroke="#3E9F49" stroke-width="4" fill="none"/>
+        ${di(300, 146, orang("#D9652B"))}${jamur(40, 148, .9, "#E8483F")}
+        ${hasil === "ok" ? v ? em(206, 40, "🦅", 50, "elang") : em(290, 90, "🍎", 24, "apelnaik") + em(206, 146, "💨", 34, "debu") : hasil ? v ? em(300, 88, "🐝", 20, "tawon t1") + em(300, 88, "🐝", 20, "tawon t2") + em(300, 88, "🐝", 20, "tawon t3") : em(300, 84, "🍈", 30, "durian") + em(300, 62, "💫", 30, "pening") : ""}`;
+    } else if (k === 4) {
+      isi = `${lebar(-300, 400, "#CDEFFB")}<circle cx="312" cy="6" r="16" fill="#FFE27A"/>${awan(120, 14, .7)}${awan(404, 18, .8)}${lebar(48, 40, "#4DB9E6")}${lebar(80, 40, "#2F9AD2")}${lebar(112, 60, "#1F7DB8")}<path d="M60 48L20 150H70L96 48zM250 48L270 150H330L280 48z" fill="#fff" opacity=".12"/>
+        <path d="M-500 140Q-100 130 120 139T840 134V190H-500z" fill="#EBCF94"/>${rumput(26, 148, "#1E9E78", 50)}${rumput(302, 148, "#2FB88D", 44)}<path d="M250 146v-20m0 8l-9 -11m9 5l9 -12" stroke="#FF6F7D" stroke-width="6" stroke-linecap="round" fill="none"/><g class="renang2">${ikan(310, 96, .55, "#FFE066", -1)}</g><g class="renang2 b">${ikan(40, 78, .5, "#FF9F43")}</g>
+        ${di(122, 146, mon(64))}
+        <g class="ombakperahu"><g transform="translate(232 50)"><g class="perahu"><text y="-10" text-anchor="middle" font-size="34">${ava}</text><path d="M14 -14L-44 -44" stroke="#8A5A33" stroke-width="3.5" stroke-linecap="round"/><path class="senar" d="M-44 -44V18" stroke="#2A2347" stroke-width="1.4"/><path class="kail" d="M-44 18v7q0 6 -6 5" stroke="#2A2347" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M-42 -12H42L30 12H-30z" fill="#E5533D" stroke="#2A2347" stroke-width="2.5" stroke-linejoin="round"/><path d="M-39 -5H39" stroke="#fff" stroke-width="4"/></g></g></g>
+        <path class="riak" d="M-500 50${ulang(48, () => "q7 -7 14 0t14 0")}V58H-500z" fill="#4DB9E6"/>
+        ${hasil === "ok" ? v ? em(122, 92, "⚓", 46, "jangkar") + em(122, 146, "🫧", 40, "buih") : di(122, 96, '<g class="bd tali2"><path d="M66 -90L0 0" stroke="#2A2347" stroke-width="2"/></g>') + em(188, 52, "💦", 36, "cipratan") : hasil ? v ? em(232, 62, "🌊", 92, "ombak2") : di(232, 150, '<g class="bd sembur"><path d="M-20 0Q-10 -50 -24 -100H24Q10 -50 20 0z" fill="#BDEBFF"/><path d="M-6 0Q-2 -50 -8 -96M8 0Q4 -40 10 -96" stroke="#fff" stroke-width="5" fill="none"/></g>') + em(160, 110, "🫧", 30, "buih") : ""}`;
+    } else if (k === 5) {
+      isi = `${lebar(-300, 500, "#FFD08A")}${lebar(40, 40, "#FFDFA8")}<circle cx="96" cy="62" r="30" fill="#FFF0BE"/><path d="M-60 112L10 46q8 -5 16 0L96 112z" fill="#C77B52"/><path d="M10 46q8 -5 16 0l9 9q-9 8 -14 1t-12 3t-9 -3z" fill="#FF5A36"/><g class="asap"><circle cx="18" cy="32" r="7" fill="#fff" opacity=".7"/><circle cx="28" cy="20" r="9" fill="#fff" opacity=".6"/></g><path d="M-500 112Q0 96 200 110T840 104V190H-500z" fill="#D9A45B"/>
+        <g class="raksasa">${di(262, 166, mon(bos ? 150 : 196))}</g><path d="M-500 138Q60 126 220 140T840 134V190H-500z" fill="#A86F33"/>
+        ${di(104, 144, '<path d="M-12 0L0 -16L12 0z" fill="#6E4526"/><g class="lengan"><path d="M-22 -4L16 -24" stroke="#8A5A33" stroke-width="5" stroke-linecap="round"/><circle cx="-22" cy="-9" r="6.5" fill="#7C7C88" class="peluru2"/></g>')}${di(58, 147, orang("#2F8EEB"), .56)}
+        <path d="M-8 158q-4 -26 -24 -32q14 0 22 12q-2 -20 -14 -30q18 6 20 26q6 -14 18 -18q-12 12 -12 42z" fill="#4C8F3F"/>
+        ${hasil === "ok" ? v ? em(262, 60, "💨", 60, "angin") : di(104, 128, '<g class="bd batu2"><circle r="9" fill="#7C7C88" stroke="#2A2347" stroke-width="2"/></g>') + em(250, 52, "💥", 56, "duar") : hasil ? v ? em(150, 110, "💨", 54, "tiup") + em(150, 84, "💨", 38, "tiup d2") : em(150, 146, "🪨", 22, "kerikil") + em(24, 146, "🪨", 17, "kerikil") + em(196, 146, "💨", 40, "debu") : ""}`;
+    } else {
+      isi = `<g class="langit">${lebar(-300, 600, "#1B1450")}<circle cx="170" cy="60" r="150" fill="#35237F" opacity=".7"/><circle cx="170" cy="60" r="90" fill="#4B32A4" opacity=".6"/>${ulang(46, (i) => `<circle cx="${-120 + (i * 97) % 580}" cy="${-60 + (i * 53) % 230}" r="${1 + i % 3 * .7}" fill="#fff" ${i % 4 ? "" : 'class="kelip"'}/>`)}<circle cx="64" cy="76" r="17" fill="#FFB25E"/><ellipse cx="64" cy="77" rx="29" ry="6" fill="none" stroke="#FFE3A8" stroke-width="3" transform="rotate(-16 64 77)"/><circle cx="288" cy="28" r="11" fill="#7BD8E8"/>
+        ${hasil === "ok" && v ? di(170, 58, '<g class="bd lubang2"><circle r="52" fill="#0B0726"/><circle r="52" fill="none" stroke="#B99EFF" stroke-width="7" stroke-dasharray="60 22"/><circle r="36" fill="none" stroke="#FF9DD1" stroke-width="5" stroke-dasharray="40 18"/><circle r="20" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="20 12"/></g>') : ""}${di(170, 100, mon(84))}</g>
+        ${hasil === "ok" && !v ? '<g class="bd sinar"><path d="M-10 126L168 62L-10 112zM350 126L172 62L350 112z" fill="#7CF7FF"/><path d="M-10 121L168 62L-10 116zM350 121L172 62L350 116z" fill="#fff"/></g>' + em(170, 84, "💥", 74, "duar") : ""}
+        ${hasil ? "" : '<g class="bidikan" transform="translate(170 62)"><g><circle r="50" fill="none" stroke="#7CF7FF" stroke-width="2.5" stroke-dasharray="42 36.5" opacity=".9"/><path d="M-62 0h16M46 0h16M0 -62v14" stroke="#7CF7FF" stroke-width="2.5"/></g></g>'}
+        ${hasil === "gagal" && !v ? '<g class="bd retak"><path d="M170 60L120 22L96 30M170 60L214 10L246 6M170 60L232 78L262 66M170 60L150 104L166 116M170 60L104 74M196 30L220 44M134 34L128 52" stroke="#fff" stroke-width="3" fill="none" stroke-linejoin="round" stroke-linecap="round"/></g>' : ""}
+        <g class="kokpit"><path fill-rule="evenodd" d="M-500 -300H840V200H-500zM22 -14Q24 -24 36 -24H304Q316 -24 318 -14L336 92Q338 106 322 108H18Q2 106 4 92z" fill="#39477E"/><path d="M22 -14Q24 -24 36 -24H304Q316 -24 318 -14L336 92Q338 106 322 108H18Q2 106 4 92z" fill="none" stroke="#8FA3E8" stroke-width="5"/><path d="M-500 120Q170 92 840 120V200H-500z" fill="#525FA6"/><path d="M-500 120Q170 92 840 120" stroke="#8FA3E8" stroke-width="3" fill="none"/>
+          <rect x="138" y="108" width="64" height="40" rx="9" fill="#14204A" stroke="#C9D5FF" stroke-width="3"/><g class="layar"><text x="170" y="140" text-anchor="middle" font-size="31">${ava}</text></g>${ulang(4, (i) => `<circle class="tombol" cx="${58 + i * 20}" cy="${131 - i * 1.5}" r="6" fill="${["#FF5E6C", "#FFC42E", "#5BE39B", "#5BC8F2"][i]}"/><rect class="tombol" x="${216 + i * 19}" y="${122 + i * 1.5}" width="12" height="${12}" rx="3" fill="${["#5BC8F2", "#FF9DD1", "#FFC42E", "#5BE39B"][i]}"/>`)}<rect class="alarm" x="-500" y="-300" width="1340" height="500" fill="#FF2F4A"/></g>`;
+    }
+    return `<svg class="lap pg pg${k} ${hasil ? `${hasil} ${hasil}${v}` : ""}" viewBox="0 0 340 150" preserveAspectRatio="xMidYMax meet" aria-hidden="true">${isi}</svg>`;
+  }
+  return { panggung, kataAksi, DATA, GW, latar, monster, pemain, penalti, tantangan };
 })();
 if (typeof module !== "undefined") module.exports = Dunia;
